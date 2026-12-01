@@ -1,7 +1,7 @@
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 
-open MeasureTheory Set
+open MeasureTheory Set Filter
 open scoped ENNReal Topology
 
 noncomputable section
@@ -367,3 +367,108 @@ lemma withBotIntegral_eq_coe_of_ae_eq {α : Type*} [MeasurableSpace α] {μ : Me
     ⟨hbot, hf.congr hunbot.symm⟩
   unfold withBotIntegral
   rw [ite_eq_left_of_eq_true _ _ (eq_true hcond), integral_congr_ae hunbot]
+
+/-- The `WithBot` integral only depends on the integrand almost everywhere. -/
+lemma withBotIntegral_congr_ae {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {u v : α → WithBot ℝ} (h : u =ᵐ[μ] v) : withBotIntegral μ u = withBotIntegral μ v := by
+  have hset : {x | u x = ⊥} =ᵐ[μ] {x | v x = ⊥} := h.mono fun x hx => by simp [hx]
+  have hunbot : (WithBot.unbotD 0) ∘ u =ᵐ[μ] (WithBot.unbotD 0) ∘ v :=
+    h.mono fun x hx => by simp [hx]
+  unfold withBotIntegral
+  rw [measure_congr hset, integrable_congr hunbot,
+    integral_congr_ae (f := fun x => (u x).unbotD 0) hunbot]
+  rfl
+
+/-- Change of variables for `withBotIntegral` along a pushforward measure, in the direction that
+needs no measurability of `u`: if the integral against `μ.map f` is not `⊥`, the pulled-back
+integral agrees with it. -/
+lemma withBotIntegral_map_le {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {f : α → β} (hf : AEMeasurable f μ) (u : β → WithBot ℝ) :
+    withBotIntegral (μ.map f) u ≤ withBotIntegral μ (u ∘ f) := by
+  unfold withBotIntegral
+  by_cases h : μ.map f {y | u y = ⊥} = 0 ∧ Integrable ((WithBot.unbotD 0) ∘ u) (μ.map f)
+  · have h' : μ {x | (u ∘ f) x = ⊥} = 0 ∧ Integrable ((WithBot.unbotD 0) ∘ u ∘ f) μ :=
+      ⟨le_zero_iff.1 ((Measure.le_map_apply hf _).trans_eq h.1),
+        (integrable_map_measure h.2.aestronglyMeasurable hf).1 h.2⟩
+    rw [ite_eq_left h, ite_eq_left h',
+      integral_map (f := fun y => (u y).unbotD 0) hf h.2.aestronglyMeasurable]
+    rfl
+  · rw [ite_eq_right h]
+    exact bot_le
+
+
+/-- **Monotone convergence from above for `withBotIntegral`.** Let `g n` be integrable real
+functions, decreasing in `n`, that approximate `u` from above almost everywhere: `u ≤ g n`, and
+`g n x < a` for some `n` whenever `u x < a` (so `g n x → -∞` where `u x = ⊥`). Then any `b` below
+every `∫ g n` is below the `WithBot` integral of `u`.
+
+If `u ≠ ⊥` a.e. and its real representative is integrable, this is monotone convergence for the
+Bochner integral; otherwise `∫ g n → -∞`, which forces `b = ⊥`. -/
+lemma le_withBotIntegral_of_antitone {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {g : ℕ → α → ℝ} {u : α → WithBot ℝ} (hg : ∀ n, Integrable (g n) μ)
+    (hanti : ∀ᵐ x ∂μ, Antitone fun n => g n x) (hle : ∀ᵐ x ∂μ, ∀ n, u x ≤ g n x)
+    (hlim : ∀ᵐ x ∂μ, ∀ a : ℝ, u x < a → ∃ n, g n x < a)
+    {b : WithBot ℝ} (hb : ∀ n, b ≤ ((∫ x, g n x ∂μ : ℝ) : WithBot ℝ)) :
+    b ≤ withBotIntegral μ u := by
+  cases b with
+  | bot => exact bot_le
+  | coe β =>
+  have hβ : ∀ n, β ≤ ∫ x, g n x ∂μ := fun n => WithBot.coe_le_coe.mp (hb n)
+  -- `F = sup_n (g 0 - g n)` (in `ℝ≥0∞`) has finite lintegral, at most `∫ g 0 - β`.
+  have hmeas : ∀ n, AEMeasurable (fun x => ENNReal.ofReal (g 0 x - g n x)) μ :=
+    fun n => ((hg 0).aemeasurable.sub (hg n).aemeasurable).ennreal_ofReal
+  obtain ⟨F, hF⟩ : ∃ F : α → ℝ≥0∞, F = fun x => ⨆ n, ENNReal.ofReal (g 0 x - g n x) := ⟨_, rfl⟩
+  have hF_ne_top : ∫⁻ x, F x ∂μ ≠ ∞ := by
+    rw [hF, lintegral_iSup' hmeas
+      (hanti.mono fun x hx m n hmn => ENNReal.ofReal_le_ofReal (by linarith [hx hmn]))]
+    refine ne_top_of_le_ne_top (ENNReal.ofReal_ne_top (r := ∫ x, g 0 x ∂μ - β))
+      (iSup_le fun n => ?_)
+    rw [← ofReal_integral_eq_lintegral_ofReal (f := fun x => g 0 x - g n x) ((hg 0).sub (hg n))
+      (hanti.mono fun x hx => sub_nonneg.2 (hx (Nat.zero_le n)))]
+    exact ENNReal.ofReal_le_ofReal (by rw [integral_sub (hg 0) (hg n)]; linarith [hβ n])
+  have hF_lt : ∀ᵐ x ∂μ, F x < ∞ := ae_lt_top' (hF ▸ AEMeasurable.iSup hmeas) hF_ne_top
+  -- Pointwise: `u x` is finite, and `g n x` decreases to it.
+  have hconv : ∀ᵐ x ∂μ, u x = ((u x).unbotD 0 : ℝ) ∧
+      Tendsto (fun n => g n x) atTop (𝓝 ((u x).unbotD 0)) := by
+    filter_upwards [hanti, hle, hlim, hF_lt] with x hxa hxle hxlim hxF
+    cases hux : u x with
+    | bot =>
+      -- Otherwise `g 0 x - g n x` is unbounded, contradicting `F x < ∞`.
+      exfalso
+      obtain ⟨n, hn⟩ := hxlim (g 0 x - (F x).toReal - 1)
+        (by rw [hux]; exact WithBot.bot_lt_coe _)
+      have h1 : ENNReal.ofReal (g 0 x - g n x) ≤ F x := by
+        rw [hF]; exact le_iSup (fun n => ENNReal.ofReal (g 0 x - g n x)) n
+      have h2 := ENNReal.toReal_mono hxF.ne h1
+      rw [ENNReal.toReal_ofReal (by linarith [hxa (Nat.zero_le n)])] at h2
+      linarith
+    | coe t =>
+      simp only [WithBot.unbotD_coe, true_and]
+      refine tendsto_order.2 ⟨fun a ha => Eventually.of_forall fun n => ?_, fun a ha => ?_⟩
+      · have := hxle n
+        rw [hux] at this
+        exact ha.trans_le (WithBot.coe_le_coe.mp this)
+      · obtain ⟨N, hN⟩ := hxlim a (by rw [hux]; exact WithBot.coe_lt_coe.mpr ha)
+        exact eventually_atTop.2 ⟨N, fun n hn => (hxa hn).trans_lt hN⟩
+  have htend : ∀ᵐ x ∂μ, Tendsto (fun n => g n x) atTop (𝓝 ((u x).unbotD 0)) :=
+    hconv.mono fun _ hx => hx.2
+  -- `g 0 - u` is a.e. equal to `F`, so it is integrable; hence so is `u`.
+  have hFv : ∀ᵐ x ∂μ, F x = ENNReal.ofReal (g 0 x - (u x).unbotD 0) := by
+    filter_upwards [hanti, htend] with x hxa hx
+    rw [hF]
+    exact tendsto_nhds_unique (tendsto_atTop_iSup fun m n hmn =>
+      ENNReal.ofReal_le_ofReal (by linarith [hxa hmn]))
+      ((ENNReal.continuous_ofReal.tendsto _).comp (tendsto_const_nhds.sub hx))
+  have hw_int : Integrable (fun x => g 0 x - (u x).unbotD 0) μ := by
+    refine ⟨(hg 0).1.sub (aestronglyMeasurable_of_tendsto_ae atTop (fun n => (hg n).1) htend),
+      (hasFiniteIntegral_iff_ofReal ?_).2 ?_⟩
+    · filter_upwards [hanti, htend] with x hxa hx
+      exact sub_nonneg.2 (le_of_tendsto' hx fun n => hxa (Nat.zero_le n))
+    · rw [← lintegral_congr_ae hFv]
+      exact hF_ne_top.lt_top
+  have hv_int : Integrable (fun x => (u x).unbotD 0) μ :=
+    ((hg 0).sub hw_int).congr (Eventually.of_forall fun x => by simp)
+  -- Monotone convergence for the Bochner integral.
+  rw [withBotIntegral_eq_coe_of_ae_eq (hconv.mono fun _ hx => hx.1) hv_int]
+  exact WithBot.coe_le_coe.mpr
+    (ge_of_tendsto' (integral_tendsto_of_tendsto_of_antitone hg hv_int hanti htend) hβ)

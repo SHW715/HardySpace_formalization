@@ -112,8 +112,8 @@ theorem MemHpDisc.withBotIntegral_logNormBot_boundaryValue_ne_bot {f : ℂ → �
     have hrpos : 0 < r := hr₀pos.trans_le hr.1
     have hzr : ¬ r ≤ ‖z₀‖ := not_le.mpr (hz₀r₀.trans_le hr.1)
     have h65 := Subharmonic.le_poissonModification
-      (logNormBot_comp_analytic_subharmonicOn_scalar isOpen_ball han)
-      ⟨z₀, hz₀, by simp [logNormBot, hfz₀]⟩ ⟨hrpos, hr.2⟩ z₀ hz₀
+      (logNormBot_comp_analytic_subharmonicOn_scalar_complex isOpen_ball han)
+      ⟨hrpos, hr.2⟩ z₀ hz₀
     simp only [Subharmonic.poissonModification, hzr, ↓reduceIte, Function.comp_apply] at h65
     set F : ℝ → WithBot ℝ := fun θ =>
       (poissonKernel 0 (z₀ / r) (exp (I * θ)) : WithBot ℝ) * logNormBot (f (r * exp (I * θ)))

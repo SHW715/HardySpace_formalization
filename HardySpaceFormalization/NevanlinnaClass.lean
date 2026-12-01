@@ -227,7 +227,7 @@ theorem memNevanlinnaDisc_iff_hasHarmonicMajorant {f : ℂ → ℂ}
   · intro hN
     -- Garnett: `log⁺ |f|` is subharmonic, so Theorem I.6.7 applies.
     have hsub : SubharmonicOn (fun z => (log⁺ ‖f z‖ : WithBot ℝ)) (ball 0 1) :=
-      posLog_norm_comp_analytic_subharmonicOn_banach isOpen_ball hf
+      posLog_norm_comp_analytic_subharmonicOn_banach_complex isOpen_ball hf
     refine (Subharmonic.hasHarmonicMajorant_iff_radialMean_bddAbove hsub).mpr ?_
     refine lt_of_le_of_lt (iSup₂_le fun r hr => ?_)
       (EReal.coe_lt_top (nevanlinnaCharacteristic f).toReal)

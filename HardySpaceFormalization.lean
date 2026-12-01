@@ -14,6 +14,7 @@ import HardySpaceFormalization.HardySpaceDisc
 import HardySpaceFormalization.HardySpaceLog
 import HardySpaceFormalization.HarmonicComp
 import HardySpaceFormalization.HarmonicHarnack
+import HardySpaceFormalization.HarmonicMeanValueConverse
 import HardySpaceFormalization.HarmonicMajorant
 import HardySpaceFormalization.Harmonic_max_principle
 import HardySpaceFormalization.Harmonic_max_principle_complex
@@ -26,6 +27,7 @@ import HardySpaceFormalization.Poisson_lemma
 import HardySpaceFormalization.SignedMeasure
 import HardySpaceFormalization.SingularFunction
 import HardySpaceFormalization.Subharmonic
+import HardySpaceFormalization.Subharmonic_complex
 import HardySpaceFormalization.SubharmonicMeanValue
 import HardySpaceFormalization.circleMeasure
 import HardySpaceFormalization.eLpNormFixed

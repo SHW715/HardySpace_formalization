@@ -2,7 +2,7 @@ import HardySpaceFormalization.Poisson_lemma
 import HardySpaceFormalization.HarmonicComp
 import Mathlib.MeasureTheory.VectorMeasure.Decomposition.Jordan
 import HardySpaceFormalization.SignedMeasure
-import HardySpaceFormalization.Harmonic_max_principle
+import HardySpaceFormalization.Harmonic_max_principle_complex
 import HardySpaceFormalization.circleMeasure
 import HardySpaceFormalization.HardySpaceDisc
 import HardySpaceFormalization.LpDuality
@@ -149,7 +149,7 @@ theorem harmonicOnNhd_intervalIntegral_of_harmonicOnNhd
     simpa [abs_of_pos hr.1] using hy
   have hslice_mean : ∀ θ ∈ uIcc a b, ballAverage (fun w : ℂ => Φ w θ) x r = Φ x θ := by
     intro θ hθ
-    exact HarmonicOnNhd.ballAverage_eq hr.1
+    exact HarmonicOnNhd.ballAverage_eq_complex hr.1
       ((hΦ θ hθ).mono (by simpa [abs_of_pos hr.1] using hclosed_sub))
   have hswap : ballAverage (fun w : ℂ => ∫ θ in a..b, Φ w θ) x r =
         ∫ θ in a..b, ballAverage (fun w : ℂ => Φ w θ) x r :=
@@ -550,6 +550,51 @@ theorem harmonicOnNhd_circleAverage_poissonKernel_smul (hf : ContinuousOn f (sph
     simp [Function.comp_apply]
   exact hCA w hw
 
+/-- The Poisson integral of a finite measure carried by the boundary circle is harmonic on the open
+disc.  This is the easy direction of Garnett I.3.5(c), disc form. -/
+theorem harmonicOnNhd_poissonIntegral_toSignedMeasure {μ : Measure ℂ} [IsFiniteMeasure μ]
+    (hμ : μ (sphere c R)ᶜ = 0) :
+    InnerProductSpace.HarmonicOnNhd P[c; μ.toSignedMeasure] (ball c R) := by
+  rw [poissonIntegral_toSignedMeasure]
+  intro w hw
+  have hharm := (analyticOnNhd_integral_herglotzRieszKernel hμ w hw).harmonicAt_re
+  refine (InnerProductSpace.harmonicAt_congr_nhds ?_).2 hharm
+  filter_upwards [isOpen_ball.mem_nhds hw] with x hx
+  show (∫ z, poissonKernel c x z ∂μ) = (∫ z, herglotzRieszKernel c x z ∂μ).re
+  rw [← RCLike.re_eq_complex_re,
+    ← integral_re (integrable_herglotzRieszKernel hμ hx)]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun z => ?_)
+  simpa [RCLike.re_eq_complex_re] using
+    congrFun (poissonKernel_eq_re_herglotzRieszKernel (c := c) (w := x)) z
+
+/-- The Poisson integral of an integrable density against a finite measure carried by the circle is
+harmonic on the open disc. -/
+theorem harmonicOnNhd_poissonIntegral_withDensityᵥ {μ : Measure ℂ} [IsFiniteMeasure μ]
+    {k : ℂ → ℝ} (hμ : μ (sphere c R)ᶜ = 0) (hk : Integrable k μ) :
+    InnerProductSpace.HarmonicOnNhd P[c; k ∂ᵥμ] (ball c R) := by
+  -- Claude without review
+  set μ₁ : Measure ℂ := μ.withDensity fun x => ENNReal.ofReal (k x) with hμ₁
+  set μ₂ : Measure ℂ := μ.withDensity fun x => ENNReal.ofReal (-k x) with hμ₂
+  have : IsFiniteMeasure μ₁ := isFiniteMeasure_withDensity_ofReal hk.2
+  have : IsFiniteMeasure μ₂ := isFiniteMeasure_withDensity_ofReal hk.neg.2
+  have hcar₁ : μ₁ (sphere c R)ᶜ = 0 := withDensity_absolutelyContinuous μ _ hμ
+  have hcar₂ : μ₂ (sphere c R)ᶜ = 0 := withDensity_absolutelyContinuous μ _ hμ
+  -- `k dμ = k⁺ dμ - k⁻ dμ`, so `P[k dμ]` is a difference of Poisson integrals of measures.
+  have heq (x : ℂ) (hx : x ∈ ball c R) :
+      P[c; k ∂ᵥμ] x = P[c; μ₁.toSignedMeasure] x - P[c; μ₂.toSignedMeasure] x := by
+    have hV₁ : (μ₁.toSignedMeasure).Integrable fun z => poissonKernel c x z :=
+      integrable_poissonKernel_toSignedMeasure hcar₁ hx
+    have hV₂ : (μ₂.toSignedMeasure).Integrable fun z => poissonKernel c x z :=
+      integrable_poissonKernel_toSignedMeasure hcar₂ hx
+    simp only [poissonIntegral, integral_smul_eq_integral_flip]
+    rw [withDensityᵥ_eq_withDensity_pos_part_sub_withDensity_neg_part hk,
+      VectorMeasure.integral_sub_vectorMeasure hV₁ hV₂]
+  intro x hx
+  refine (InnerProductSpace.harmonicAt_congr_nhds ?_).2
+    (((harmonicOnNhd_poissonIntegral_toSignedMeasure hcar₁).sub
+      (harmonicOnNhd_poissonIntegral_toSignedMeasure hcar₂)) x hx)
+  filter_upwards [isOpen_ball.mem_nhds hx] with y hy using heq y hy
+
 /-! ### The Dirichlet problem on a disc: boundary continuity of the Poisson integral -/
 
 /-- Since the Poisson kernel has total mass one, the difference between the Poisson integral of
@@ -695,13 +740,15 @@ theorem poissonIntegral_continuousOn_closedBall_eq_boundary
     rw [mem_ball] at hy'
     rw [mem_sphere] at hy
     linarith
+  -- Interior harmonicity via the Herglotz--Riesz route (real part of an analytic function), which
+  -- does not go through the converse of the mean value property.
   have hharm : InnerProductSpace.HarmonicOnNhd h (ball c R) := by
     intro w hw
     have hR : 0 ≤ R := dist_nonneg.trans (mem_ball.mp hw).le
-    refine (InnerProductSpace.harmonicAt_congr_nhds
-      (Filter.eventuallyEq_of_mem (isOpen_ball.mem_nhds hw) fun x hx => ?_)).2
-      (harmonicOnNhd_circleAverage_poissonKernel_smul hu_cont w hw)
-    rw [hball x hx, poissonIntegral_circleMeasure_withDensityᵥ_eq_circleAverage hR hx hu_cont]
+    exact (InnerProductSpace.harmonicAt_congr_nhds
+      (Filter.eventuallyEq_of_mem (isOpen_ball.mem_nhds hw) hball)).2
+      (harmonicOnNhd_poissonIntegral_withDensityᵥ (circleMeasure_compl_sphere hR)
+        (hu_cont.integrable_circleMeasure hR) w hw)
   refine ⟨h, fun x hx => ?_, hharm, hball, hsph⟩
   rcases (mem_closedBall.1 hx).lt_or_eq with hlt | heq
   · exact (hharm.continuousOn.continuousAt (isOpen_ball.mem_nhds (mem_ball.2 hlt))).continuousWithinAt
@@ -866,6 +913,32 @@ theorem eq_of_eqOn_poissonIntegral (hR : 0 < R) {μ ν : SignedMeasure ℂ}
   rw [sub_eq_sub_iff_add_eq_add]
   exact hm
 
+open Classical in
+/-- The **representing measure** of a function `u` on the disc `ball c R`: the finite signed
+measure carried by the circle `sphere c R` whose Poisson integral is `u` on the disc, or `0` if
+there is none. It is unique by `eq_of_eqOn_poissonIntegral`, so the choice does not affect its
+value. -/
+noncomputable def poissonMeasure (c : ℂ) (R : ℝ) (u : ℂ → ℝ) : SignedMeasure ℂ :=
+  if h : ∃ μ : SignedMeasure ℂ, μ.totalVariation (sphere c R)ᶜ = 0 ∧ EqOn u P[c; μ] (ball c R)
+  then h.choose else 0
+
+/-- If `u` is the Poisson integral of some finite signed measure carried by the circle, then
+`poissonMeasure c R u` is such a measure. -/
+theorem poissonMeasure_spec {u : ℂ → ℝ}
+    (h : ∃ μ : SignedMeasure ℂ, μ.totalVariation (sphere c R)ᶜ = 0 ∧ EqOn u P[c; μ] (ball c R)) :
+    (poissonMeasure c R u).totalVariation (sphere c R)ᶜ = 0 ∧
+      EqOn u P[c; poissonMeasure c R u] (ball c R) := by
+  rw [poissonMeasure, dite_eq_left h]
+  exact h.choose_spec
+
+/-- If `u` is the Poisson integral of a finite signed measure `μ` carried by the circle, then
+`μ` is the representing measure of `u`. -/
+theorem poissonMeasure_eq (hR : 0 < R) {u : ℂ → ℝ} {μ : SignedMeasure ℂ}
+    (hμ : μ.totalVariation (sphere c R)ᶜ = 0) (hu : EqOn u P[c; μ] (ball c R)) :
+    poissonMeasure c R u = μ := by
+  obtain ⟨hcar, hP⟩ := poissonMeasure_spec ⟨μ, hμ, hu⟩
+  exact eq_of_eqOn_poissonIntegral hR hcar hμ fun z hz => (hP hz).symm.trans (hu hz)
+
 
 
 -- The rest is given in the help of Claude
@@ -885,51 +958,6 @@ theorem poissonIntegral_toSignedMeasure_nonneg {μ : Measure ℂ} [IsFiniteMeasu
   rw [poissonIntegral_toSignedMeasure]
   refine integral_nonneg_of_ae ?_
   filter_upwards [ae_iff.2 hμ] with z hz using poissonKernel_nonneg hw hz
-
-/-- The Poisson integral of a finite measure carried by the boundary circle is harmonic on the open
-disc.  This is the easy direction of Garnett I.3.5(c), disc form. -/
-theorem harmonicOnNhd_poissonIntegral_toSignedMeasure {μ : Measure ℂ} [IsFiniteMeasure μ]
-    (hμ : μ (sphere c R)ᶜ = 0) :
-    InnerProductSpace.HarmonicOnNhd P[c; μ.toSignedMeasure] (ball c R) := by
-  rw [poissonIntegral_toSignedMeasure]
-  intro w hw
-  have hharm := (analyticOnNhd_integral_herglotzRieszKernel hμ w hw).harmonicAt_re
-  refine (InnerProductSpace.harmonicAt_congr_nhds ?_).2 hharm
-  filter_upwards [isOpen_ball.mem_nhds hw] with x hx
-  show (∫ z, poissonKernel c x z ∂μ) = (∫ z, herglotzRieszKernel c x z ∂μ).re
-  rw [← RCLike.re_eq_complex_re,
-    ← integral_re (integrable_herglotzRieszKernel hμ hx)]
-  refine integral_congr_ae (Filter.Eventually.of_forall fun z => ?_)
-  simpa [RCLike.re_eq_complex_re] using
-    congrFun (poissonKernel_eq_re_herglotzRieszKernel (c := c) (w := x)) z
-
-/-- The Poisson integral of an integrable density against a finite measure carried by the circle is
-harmonic on the open disc. -/
-theorem harmonicOnNhd_poissonIntegral_withDensityᵥ {μ : Measure ℂ} [IsFiniteMeasure μ]
-    {k : ℂ → ℝ} (hμ : μ (sphere c R)ᶜ = 0) (hk : Integrable k μ) :
-    InnerProductSpace.HarmonicOnNhd P[c; k ∂ᵥμ] (ball c R) := by
-  -- Claude without review
-  set μ₁ : Measure ℂ := μ.withDensity fun x => ENNReal.ofReal (k x) with hμ₁
-  set μ₂ : Measure ℂ := μ.withDensity fun x => ENNReal.ofReal (-k x) with hμ₂
-  have : IsFiniteMeasure μ₁ := isFiniteMeasure_withDensity_ofReal hk.2
-  have : IsFiniteMeasure μ₂ := isFiniteMeasure_withDensity_ofReal hk.neg.2
-  have hcar₁ : μ₁ (sphere c R)ᶜ = 0 := withDensity_absolutelyContinuous μ _ hμ
-  have hcar₂ : μ₂ (sphere c R)ᶜ = 0 := withDensity_absolutelyContinuous μ _ hμ
-  -- `k dμ = k⁺ dμ - k⁻ dμ`, so `P[k dμ]` is a difference of Poisson integrals of measures.
-  have heq (x : ℂ) (hx : x ∈ ball c R) :
-      P[c; k ∂ᵥμ] x = P[c; μ₁.toSignedMeasure] x - P[c; μ₂.toSignedMeasure] x := by
-    have hV₁ : (μ₁.toSignedMeasure).Integrable fun z => poissonKernel c x z :=
-      integrable_poissonKernel_toSignedMeasure hcar₁ hx
-    have hV₂ : (μ₂.toSignedMeasure).Integrable fun z => poissonKernel c x z :=
-      integrable_poissonKernel_toSignedMeasure hcar₂ hx
-    simp only [poissonIntegral, integral_smul_eq_integral_flip]
-    rw [withDensityᵥ_eq_withDensity_pos_part_sub_withDensity_neg_part hk,
-      VectorMeasure.integral_sub_vectorMeasure hV₁ hV₂]
-  intro x hx
-  refine (InnerProductSpace.harmonicAt_congr_nhds ?_).2
-    (((harmonicOnNhd_poissonIntegral_toSignedMeasure hcar₁).sub
-      (harmonicOnNhd_poissonIntegral_toSignedMeasure hcar₂)) x hx)
-  filter_upwards [isOpen_ball.mem_nhds hx] with y hy using heq y hy
 
 
 

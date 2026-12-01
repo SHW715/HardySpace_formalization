@@ -1,5 +1,5 @@
 import HardySpaceFormalization.HardySpaceDisc
-import HardySpaceFormalization.Subharmonic
+import HardySpaceFormalization.Subharmonic_complex
 
 noncomputable section
 
@@ -165,7 +165,7 @@ lemma enorm_rpow_min_le_const_mul_hardyNorm_of_mem_closedBall
     intro ξ hξ
     exact poissonKernel_le_of_norm_le (R := R) (r := r) (w := z) (ξ := ξ) hξ hz hrR
   have hsubharmonic : SubharmonicOn (fun w : ℂ => ((‖f w‖ ^ q : ℝ) : WithBot ℝ)) unitDisc :=
-   norm_rpow_comp_analytic_subharmonicOn_banach (s := unitDisc) Metric.isOpen_ball hf_an hq_pos
+   norm_rpow_comp_analytic_subharmonicOn_banach_complex (s := unitDisc) Metric.isOpen_ball hf_an hq_pos
   have hpoisson : ‖f z‖ ^ q ≤ circleAverage (fun ξ : ℂ => poissonKernel 0 z ξ * ‖f ξ‖ ^ q) 0 R := by
     refine SubharmonicOn.le_circleAverage_poissonKernel_smul
       (u := fun w : ℂ => ‖f w‖ ^ q) hsubharmonic

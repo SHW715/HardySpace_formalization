@@ -637,7 +637,10 @@ and are not verbatim reproductions of the source.
 
 \begin{theorem}[Harmonic mean-value characterization]
   \label{thm:harmonic_mean_value}
-  \lean{HarmonicOnNhd.ballAverage_eq, HarmonicOnNhd_of_ballAverage_eq}
+  \lean{HarmonicOnNhd.ballAverage_eq_complex, HarmonicOnNhd.exists_ballAverage_eq_complex,
+    HarmonicOnNhd_of_ballAverage_eq_complex_real, ballAverage_eq_intervalIntegral_circleAverage,
+    maximum_principle_on_ball_of_ballAverage_eq_complex,
+    eq_poissonIntegral_of_ballAverage_eq_complex}
   \leanok
   A continuous real function on an open subset of $\mathbb C$ is harmonic
   if and only if its average on every sufficiently small ball about each
@@ -645,7 +648,7 @@ and are not verbatim reproductions of the source.
   on every ball whose closure is contained in the domain.
   \begin{proof}
     \proves{thm:harmonic_mean_value}
-    \notready
+    \leanok
     The forward mean-value property and its local converse are both stated
     in Lean; their proofs remain open.
   \end{proof}
@@ -653,20 +656,20 @@ and are not verbatim reproductions of the source.
 
 \begin{theorem}[Garnett I.6.3: harmonic comparison characterization]
   \label{thm:I_6_3}
-  \lean{subharmonicOn_iff_hasLocalSubMeanOn, HasLocalSubMeanOn,
-    SubharmonicOn.of_hasLocalSubMeanOn, SubharmonicOn.hasLocalSubMeanOn,
+  \lean{subharmonicOn_iff_hasLocalSubMeanOn_complex, HasLocalSubMeanOn,
+    SubharmonicOn.of_hasLocalSubMeanOn_complex, SubharmonicOn.hasLocalSubMeanOn_complex,
     HasLocalSubMeanOn.le_of_le_on_sphere,
-    HasLocalSubMeanOn.le_of_le_on_sphere_of_harmonicOnNhd}
+    HasLocalSubMeanOn.le_of_le_on_sphere_of_harmonicOnNhd_complex}
   \leanok
   \bookref{Garnett}{I.6.3}{Printed pages 34--35, PDF pages 46--47}
   An upper semicontinuous $v:\Omega\to[-\infty,\infty)$ is subharmonic if
-  and only if, for every bounded open $W$ compactly contained in $\Omega$
-  and every harmonic $u$ on $W$, the boundary condition
-  $\limsup_{W\ni z\to\zeta}(v(z)-u(z))\le0$ implies $v\le u$ on $W$.
+  and only if, for every closed disc $\overline{\Delta}\subset\Omega$ and
+  every $h$ continuous on $\overline{\Delta}$ and harmonic on $\Delta$,
+  $v\le h$ on $\partial\Delta$ implies $v\le h$ on $\Delta$.
   \begin{proof}
     \proves{thm:I_6_3}
     \uses{thm:harmonic_mean_value, thm:poisson_extension}
-    \notready
+    \leanok
     Apply the maximum principle to $v-u$. Conversely, approximate the
     upper semicontinuous boundary data from above by continuous functions,
     solve the Dirichlet problems, and pass to the circular mean inequality;
@@ -707,7 +710,7 @@ and are not verbatim reproductions of the source.
   \begin{proof}
     \proves{cor:I_6_4}
     \uses{thm:I_6_3, thm:poisson_extension}
-    \notready
+    \leanok
     Continuous boundary majorants and the positive Poisson kernel show that
     a circle mean of $-\infty$ would force $v=-\infty$ throughout its disc.
     The set where $v$ is locally $-\infty$ is then open and closed, contrary
@@ -732,7 +735,7 @@ and are not verbatim reproductions of the source.
   \begin{proof}
     \proves{thm:I_6_5}
     \uses{thm:I_6_3, cor:I_6_4, thm:poisson_extension, thm:harmonic_poisson_integral}
-    \notready
+    \leanok
     Circle integrability gives a finite harmonic extension. Approximate the
     boundary data from above and use harmonic comparison to obtain $v\le v_r$.
     The approximate-identity estimate gives upper semicontinuity across
@@ -1263,8 +1266,12 @@ and are not verbatim reproductions of the source.
 
 \begin{lemma}[Garnett II.5.2: remove the zeros of a Nevanlinna function]
   \label{lem:II_5_2}
-  \lean{Nevanlinna.MemNevanlinnaDisc.blaschkeCondition,
-    Nevanlinna.MemNevanlinnaDisc.exists_eq_blaschkeProduct_mul}
+  \lean{Nevanlinna.MemNevanlinnaDisc.blaschkeCondition, Nevanlinna.blaschkeQuotient,
+    Nevanlinna.MemNevanlinnaDisc.analyticOnNhd_blaschkeQuotient,
+    Nevanlinna.MemNevanlinnaDisc.blaschkeQuotient_ne_zero,
+    Nevanlinna.MemNevanlinnaDisc.eq_blaschkeProduct_mul_blaschkeQuotient,
+    Nevanlinna.MemNevanlinnaDisc.memNevanlinnaDisc_blaschkeQuotient,
+    Nevanlinna.MemNevanlinnaDisc.isLeastHarmonicMajorant_log_norm_blaschkeQuotient}
   \leanok
   \mainline
   \bookref{Garnett}{II.5.2}{Chapter II, Section 5, PDF page 78}
@@ -1297,6 +1304,7 @@ and are not verbatim reproductions of the source.
   \lean{Nevanlinna.MemNevanlinnaDisc.ae_nontangentiallyConvergentAt,
     Nevanlinna.MemNevanlinnaDisc.ae_boundaryValue_ne_zero,
     Nevanlinna.MemNevanlinnaDisc.integrable_log_norm_boundaryValue,
+    Nevanlinna.MemNevanlinnaDisc.log_boundaryValue_add_singularPart_eq,
     Nevanlinna.MemNevanlinnaDisc.exists_mutuallySingular_isLeastHarmonicMajorant}
   \leanok
   \mainline
