@@ -314,6 +314,35 @@ Moreover, the least harmonic majorant of $\log|f|$ is $P[\mu]$, where
   \qquad \mu_s\perp\frac{d\theta}{2\pi}.
 \end{equation*}
 \end{theorem}
+\begin{proof}
+Let $g(z)=f(z)/B(z)$, where $B$ is the Blaschke product associated with $f$. As $f\in N$, by Theorem 
+\ref{characterization of Nevanlinna using log |f|} and Lemma \ref{least harmonic majorant of log|f| for Nevanlinna f},
+we can write $\log |g|= P[\mu]$ for some finite measure $\mu$. Now consider the Lebesgue decomposition of
+$\mu$: 
+\begin{equation*}
+  d\mu = k(\theta)\frac{d\theta}{2\pi}+d\mu_s, \qquad \mu_s\perp\frac{d\theta}{2\pi}.
+\end{equation*}
+By Fatou's theorem \ref{Fatou's theorem for finite measures}, $\log|g|=P[\mu]$ has nontangential limit $k(\theta)$
+a.e.. As $|B^*|=1$ a.e., it follows that $\log|f|$ has nontangential limit $k(\theta)$ a.e.. So to prove this
+theorem, it suffices to prove that $f$ has a nontangential limit $f^*$ a.e..
+
+Consider the Jordan decomposition $\mu=\mu^+-\mu^-$, write 
+\begin{equation*}
+  \log|g(z)|=u_1(z)-u_2(z),\qquad u_1(z)= \int P_z(\theta)d\mu^+(\theta),\; u_2(z)= \int P_z(\theta)d\mu^-(\theta)
+\end{equation*}
+Then $\log|g|$ is written in the form of the difference of two positive harmonic functions. As $\D$ is 
+simply connected, we can take $v_j(z)$ be the harmonic conjugate function of $u_j(z)$ with $v_j(0)=0$. Then
+\begin{equation*}
+  \log g(z)=(u_1+iv_1)-(u_2+iv_2)+ic
+\end{equation*}
+with $c$ a real constant, thus:
+\begin{equation*}
+  g(z)=\frac{e^{ic}e^{-(u_2+iv_2)}}{e^{-(u_1+iv_1)}}
+\end{equation*}
+As $e^{-(u_j+iv_j)}$ are both bounded analytic functions, they both have nontangential limits a.e.. One can
+also show that these limits cannot be 0 on a set of positive measure. Therefore, both $g$ and $f=Bg$ have 
+nontangential limits.
+\end{proof}
 
 \subsection{Outer functions and Singular functions}
 Before we discuss the main topic of this section, which is the factorization problem of

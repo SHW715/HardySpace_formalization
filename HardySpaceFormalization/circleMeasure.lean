@@ -149,6 +149,19 @@ lemma CircleIntegrable.integrable_circleMeasure
     exact hf
   exact hIco.smul_measure ENNReal.ofReal_ne_top
 
+omit [NormedSpace ℝ E] in
+/-- Integrability against the normalized circle measure gives circle integrability. -/
+lemma MeasureTheory.Integrable.circleIntegrable_of_circleMeasure {c : ℂ} {R : ℝ} {f : ℂ → E}
+    (hf : Integrable f (circleMeasure c R)) : CircleIntegrable f c R := by
+  have h1 : Integrable (fun θ => f (circleMap c R θ)) angularMeasure :=
+    (integrable_map_measure hf.aestronglyMeasurable (measurable_circleMap c R).aemeasurable).1 hf
+  unfold angularMeasure at h1
+  rw [integrable_smul_measure (ENNReal.ofReal_pos.2 (by positivity)).ne' ENNReal.ofReal_ne_top]
+    at h1
+  unfold CircleIntegrable
+  rw [intervalIntegrable_iff_integrableOn_Ico_of_le (by positivity)]
+  exact h1
+
 /-- `circleAverage` is integration with respect to the normalized circle measure. -/
 lemma circleAverage_eq_integral_circleMeasure {c : ℂ} {R : ℝ} {f : ℂ → E}
     (hf : CircleIntegrable f c R) :
@@ -176,6 +189,36 @@ lemma ae_mem_sphere_circleMeasure {c : ℂ} {R : ℝ} (hR : 0 ≤ R) :
 theorem circleMeasure_compl_sphere {c : ℂ} {R : ℝ} (hR : 0 ≤ R) : circleMeasure c R (sphere c R)ᶜ = 0 := by
   have h := ae_mem_sphere_circleMeasure (c := c) (R := R) hR
   rwa [ae_iff, ← Set.compl_ofPred, Set.ofPred_mem_eq] at h
+
+/-- An open set meeting a circle of positive radius has positive circle measure. -/
+lemma circleMeasure_pos_of_isOpen {c : ℂ} {R : ℝ} (hR : 0 < R) {U : Set ℂ} (hU : IsOpen U)
+    (hUs : (U ∩ sphere c R).Nonempty) : 0 < circleMeasure c R U := by
+  obtain ⟨z, hzU, hz⟩ := hUs
+  have hz' : z ∈ Set.range (circleMap c R) := by rwa [range_circleMap, abs_of_pos hR]
+  obtain ⟨θ₀, rfl⟩ := hz'
+  -- Move the parameter into one period `[0, 2π)`.
+  set θ₁ := toIcoMod two_pi_pos 0 θ₀ with hθ₁_def
+  have hθ₁ : θ₁ ∈ Set.Ico 0 (0 + 2 * π) := toIcoMod_mem_Ico _ _ _
+  rw [zero_add] at hθ₁
+  have hθ₁U : circleMap c R θ₁ ∈ U := by
+    rw [hθ₁_def, ← self_sub_toIcoDiv_zsmul, (periodic_circleMap c R).sub_zsmul_eq]
+    exact hzU
+  -- The preimage of `U` is open, so it contains `[θ₁, θ₁ + ε)`.
+  have hV : IsOpen (circleMap c R ⁻¹' U) := hU.preimage (continuous_circleMap c R)
+  obtain ⟨ε, hε, hεV⟩ := Metric.isOpen_iff.mp hV θ₁ hθ₁U
+  set b := min (θ₁ + ε) (2 * π)
+  have hb : θ₁ < b := lt_min (by linarith) hθ₁.2
+  have hsub : Set.Ioo θ₁ b ⊆ circleMap c R ⁻¹' U ∩ Set.Ico 0 (2 * π) := by
+    intro x hx
+    refine ⟨hεV ?_, hθ₁.1.trans hx.1.le, hx.2.trans_le (min_le_right _ _)⟩
+    rw [Real.ball_eq_Ioo]
+    exact ⟨by linarith [hx.1], hx.2.trans_le (min_le_left _ _)⟩
+  rw [circleMeasure, Measure.map_apply (measurable_circleMap c R) hU.measurableSet,
+    angularMeasure, Measure.smul_apply, Measure.restrict_apply hV.measurableSet, smul_eq_mul]
+  refine ENNReal.mul_pos (ENNReal.ofReal_pos.2 (by positivity)).ne' ?_
+  refine (lt_of_lt_of_le ?_ (measure_mono hsub)).ne'
+  rw [Real.volume_Ioo]
+  exact ENNReal.ofReal_pos.2 (sub_pos.2 hb)
 
 /-- Continuous boundary data is integrable against the circle measure. -/
 theorem ContinuousOn.integrable_circleMeasure {k : ℂ → ℝ} {c : ℂ} {R : ℝ} (hR : 0 ≤ R)

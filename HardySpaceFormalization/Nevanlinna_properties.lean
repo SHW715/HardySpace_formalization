@@ -42,7 +42,7 @@ theorem memNevanlinnaDisc_iff_exists_signedMeasure_isLeastHarmonicMajorant {f : 
       · simpa [logNormBot, hfz] using (le_max_right _ _).trans (hposLog z hz)
     -- So `log |f|` has a least harmonic majorant `u ≤ U`.
     obtain ⟨u, hu, -⟩ := Subharmonic.exists_isLeastHarmonicMajorant_tendsto_poissonModification
-      (logNormBot_comp_analytic_subharmonicOn_scalar isOpen_ball hf)
+      (logNormBot_comp_analytic_subharmonicOn_scalar_complex isOpen_ball hf)
       (by
         obtain ⟨z, hz, hfz⟩ := hf_ne
         exact ⟨z, hz, by simp [logNormBot, hfz]⟩)
@@ -97,31 +97,62 @@ theorem MemNevanlinnaDisc.blaschkeCondition {f : ℂ → ℂ} (hf : MemNevanlinn
   · simp [logNormBot, hfz]
   · simpa [logNormBot, hfz] using (le_max_right _ _).trans (WithBot.coe_le_coe.mp (hUle z hz))
 
-/-- Division with removable singularities filled in. If `f` and `h` are analytic on `U`, have the
-same order at every point of `U`, and these orders are finite, then `f = h * g` on `U` for an
-analytic `g` without zeros on `U`. -/
-lemma _root_.AnalyticOnNhd.exists_eq_mul_of_analyticOrderAt_eq {f h : ℂ → ℂ} {U : Set ℂ}
+open Classical in
+/-- The quotient `f / B` of `f` by the Blaschke product of its zeros, with its removable
+singularities filled in on the disc (`toMeromorphicNFOn`) and extended by zero outside. For a
+nonzero `f` in the Nevanlinna class this is the zero-free factor `g` of Garnett II.5.2. -/
+noncomputable def blaschkeQuotient (f : ℂ → ℂ) : ℂ → ℂ :=
+  fun z => if z ∈ unitDisc then
+    toMeromorphicNFOn (f / BlaschkeProduct (analyticOrderAt f)) unitDisc z else 0
+
+/-- If `f` and `h` are analytic on `U` and have the same finite order at every point of `U`,
+then the normal form of the quotient `f / h` has order zero at every point of `U`. -/
+lemma _root_.AnalyticOnNhd.meromorphicOrderAt_toMeromorphicNFOn_div {f h : ℂ → ℂ} {U : Set ℂ}
     (hf : AnalyticOnNhd ℂ f U) (hh : AnalyticOnNhd ℂ h U)
     (horder : ∀ z ∈ U, analyticOrderAt f z = analyticOrderAt h z)
     (hh_top : ∀ z ∈ U, analyticOrderAt h z ≠ ⊤) :
-    ∃ g : ℂ → ℂ, AnalyticOnNhd ℂ g U ∧ (∀ z ∈ U, g z ≠ 0) ∧ ∀ z ∈ U, f z = h z * g z := by
-  -- `g` is the normal form of the meromorphic quotient `f / h`.
+    ∀ z ∈ U, meromorphicOrderAt (toMeromorphicNFOn (f / h) U) z = 0 := by
+  have hq : MeromorphicOn (f / h) U := hf.meromorphicOn.div hh.meromorphicOn
+  intro z hz
+  rw [meromorphicOrderAt_toMeromorphicNFOn hq hz,
+    meromorphicOrderAt_div (hf z hz).meromorphicAt (hh z hz).meromorphicAt,
+    (hf z hz).meromorphicOrderAt_eq, (hh z hz).meromorphicOrderAt_eq, horder z hz]
+  obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp (hh_top z hz)
+  rw [← hn]
+  simp
+
+/-- Under the hypotheses of `AnalyticOnNhd.meromorphicOrderAt_toMeromorphicNFOn_div`, the normal
+form of `f / h` is analytic on `U`. -/
+lemma _root_.AnalyticOnNhd.analyticOnNhd_toMeromorphicNFOn_div {f h : ℂ → ℂ} {U : Set ℂ}
+    (hf : AnalyticOnNhd ℂ f U) (hh : AnalyticOnNhd ℂ h U)
+    (horder : ∀ z ∈ U, analyticOrderAt f z = analyticOrderAt h z)
+    (hh_top : ∀ z ∈ U, analyticOrderAt h z ≠ ⊤) :
+    AnalyticOnNhd ℂ (toMeromorphicNFOn (f / h) U) U := fun z hz =>
+  (meromorphicNFOn_toMeromorphicNFOn (f / h) U hz).meromorphicOrderAt_nonneg_iff_analyticAt.mp
+    (hf.meromorphicOrderAt_toMeromorphicNFOn_div hh horder hh_top z hz).ge
+
+/-- Under the hypotheses of `AnalyticOnNhd.meromorphicOrderAt_toMeromorphicNFOn_div`, the normal
+form of `f / h` has no zeros on `U`. -/
+lemma _root_.AnalyticOnNhd.toMeromorphicNFOn_div_ne_zero {f h : ℂ → ℂ} {U : Set ℂ}
+    (hf : AnalyticOnNhd ℂ f U) (hh : AnalyticOnNhd ℂ h U)
+    (horder : ∀ z ∈ U, analyticOrderAt f z = analyticOrderAt h z)
+    (hh_top : ∀ z ∈ U, analyticOrderAt h z ≠ ⊤) :
+    ∀ z ∈ U, toMeromorphicNFOn (f / h) U z ≠ 0 := fun z hz =>
+  (meromorphicNFOn_toMeromorphicNFOn (f / h) U hz).meromorphicOrderAt_eq_zero_iff.mp
+    (hf.meromorphicOrderAt_toMeromorphicNFOn_div hh horder hh_top z hz)
+
+/-- Division with removable singularities filled in. If `f` and `h` are analytic on `U`, have the
+same order at every point of `U`, and these orders are finite, then `f = h * g` on `U`, where `g`
+is the normal form of the quotient `f / h`. -/
+lemma _root_.AnalyticOnNhd.eq_mul_toMeromorphicNFOn_div {f h : ℂ → ℂ} {U : Set ℂ}
+    (hf : AnalyticOnNhd ℂ f U) (hh : AnalyticOnNhd ℂ h U)
+    (horder : ∀ z ∈ U, analyticOrderAt f z = analyticOrderAt h z)
+    (hh_top : ∀ z ∈ U, analyticOrderAt h z ≠ ⊤) :
+    ∀ z ∈ U, f z = h z * toMeromorphicNFOn (f / h) U z := by
   have hq : MeromorphicOn (f / h) U := hf.meromorphicOn.div hh.meromorphicOn
   set g := toMeromorphicNFOn (f / h) U
-  have hnf : MeromorphicNFOn g U := meromorphicNFOn_toMeromorphicNFOn (f / h) U
-  -- Equal finite orders make the quotient have order zero at every point of `U`.
-  have hord : ∀ z ∈ U, meromorphicOrderAt g z = 0 := by
-    intro z hz
-    rw [meromorphicOrderAt_toMeromorphicNFOn hq hz,
-      meromorphicOrderAt_div (hf z hz).meromorphicAt (hh z hz).meromorphicAt,
-      (hf z hz).meromorphicOrderAt_eq, (hh z hz).meromorphicOrderAt_eq, horder z hz]
-    obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp (hh_top z hz)
-    rw [← hn]
-    simp
-  have hg : AnalyticOnNhd ℂ g U :=
-    fun z hz => (hnf hz).meromorphicOrderAt_nonneg_iff_analyticAt.mp (hord z hz).ge
-  refine ⟨g, hg, fun z hz => (hnf hz).meromorphicOrderAt_eq_zero_iff.mp (hord z hz),
-    fun z hz => ?_⟩
+  have hg : AnalyticOnNhd ℂ g U := hf.analyticOnNhd_toMeromorphicNFOn_div hh horder hh_top
+  intro z hz
   -- `f = h * g` off `z` near `z`, hence at `z` by continuity.
   have hh_ne : ∀ᶠ w in 𝓝[≠] z, h w ≠ 0 :=
     (hh z hz).eventually_eq_zero_or_eventually_ne_zero.resolve_left
@@ -132,27 +163,114 @@ lemma _root_.AnalyticOnNhd.exists_eq_mul_of_analyticOrderAt_eq {f h : ℂ → �
   exact (((hf z hz).continuousAt.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE
     ((hh z hz).continuousAt.mul (hg z hz).continuousAt)).mp hev).eq_of_nhds
 
-/-- **Garnett II.5.2.** Let `f ≢ 0` belong to the Nevanlinna class and let `B` be the Blaschke
-product formed from the zeros of `f`, counted with multiplicity. Then `f = B * g` on the disc for
-a zero-free `g` in the Nevanlinna class, and `log ‖g‖` is the least harmonic majorant of
-`log ‖f‖`. Since `B ≢ 0`, `g` is `f / B` with its removable singularities filled in. -/
-theorem MemNevanlinnaDisc.exists_eq_blaschkeProduct_mul {f : ℂ → ℂ} (hf : MemNevanlinnaDisc f)
-    (hf_ne : ∃ z ∈ unitDisc, f z ≠ 0) :
-    ∃ g : ℂ → ℂ, MemNevanlinnaDisc g ∧ (∀ z ∈ unitDisc, g z ≠ 0) ∧
-      (∀ z ∈ unitDisc, f z = BlaschkeProduct (analyticOrderAt f) z * g z) ∧
-      Subharmonic.IsLeastHarmonicMajorant (fun z => Real.log ‖g z‖) (logNormBot ∘ f) unitDisc := by
-  classical
+/-- On the disc, `blaschkeQuotient f` is the normal form of `f / B`. -/
+theorem blaschkeQuotient_of_mem {f : ℂ → ℂ} {z : ℂ} (hz : z ∈ unitDisc) :
+    blaschkeQuotient f z =
+      toMeromorphicNFOn (f / BlaschkeProduct (analyticOrderAt f)) unitDisc z := by
+  simp [blaschkeQuotient, hz]
+
+/-- For a nonzero function in the Nevanlinna class, `f / B` is analytic on the disc: `B` has the
+zeros of `f` with the same multiplicities (Theorem II.2.2), so `f / B` has only removable
+singularities. -/
+theorem MemNevanlinnaDisc.analyticOnNhd_blaschkeQuotient {f : ℂ → ℂ} (hf : MemNevanlinnaDisc f)
+    (hf_ne : ∃ z ∈ unitDisc, f z ≠ 0) : AnalyticOnNhd ℂ (blaschkeQuotient f) unitDisc := by
+  have hB := hf.blaschkeCondition hf_ne
+  have hg₀ :=
+    (isOpen_ball.analyticOn_iff_analyticOnNhd.mp hf.1).analyticOnNhd_toMeromorphicNFOn_div
+      (analyticOnNhd_blaschkeProduct hB) (fun z hz => (analyticOrderAt_blaschkeProduct hB hz).symm)
+      (fun z hz => by rw [analyticOrderAt_blaschkeProduct hB hz]; exact hB.ne_top hz)
+  exact isOpen_ball.analyticOn_iff_analyticOnNhd.mp
+    (hg₀.analyticOn.congr fun z hz => blaschkeQuotient_of_mem hz)
+
+/-- **Garnett II.5.2.** For a nonzero function in the Nevanlinna class, `f / B` has no zeros on
+the disc. -/
+theorem MemNevanlinnaDisc.blaschkeQuotient_ne_zero {f : ℂ → ℂ} (hf : MemNevanlinnaDisc f)
+    (hf_ne : ∃ z ∈ unitDisc, f z ≠ 0) : ∀ z ∈ unitDisc, blaschkeQuotient f z ≠ 0 := by
+  have hB := hf.blaschkeCondition hf_ne
+  intro z hz
+  rw [blaschkeQuotient_of_mem hz]
+  exact (isOpen_ball.analyticOn_iff_analyticOnNhd.mp hf.1).toMeromorphicNFOn_div_ne_zero
+    (analyticOnNhd_blaschkeProduct hB) (fun z hz => (analyticOrderAt_blaschkeProduct hB hz).symm)
+    (fun z hz => by rw [analyticOrderAt_blaschkeProduct hB hz]; exact hB.ne_top hz) z hz
+
+/-- **Garnett II.5.2.** A nonzero function in the Nevanlinna class is `f = B * (f / B)` on the
+disc. -/
+theorem MemNevanlinnaDisc.eq_blaschkeProduct_mul_blaschkeQuotient {f : ℂ → ℂ}
+    (hf : MemNevanlinnaDisc f) (hf_ne : ∃ z ∈ unitDisc, f z ≠ 0) :
+    ∀ z ∈ unitDisc, f z = BlaschkeProduct (analyticOrderAt f) z * blaschkeQuotient f z := by
+  have hB := hf.blaschkeCondition hf_ne
+  intro z hz
+  rw [blaschkeQuotient_of_mem hz]
+  exact (isOpen_ball.analyticOn_iff_analyticOnNhd.mp hf.1).eq_mul_toMeromorphicNFOn_div
+    (analyticOnNhd_blaschkeProduct hB) (fun z hz => (analyticOrderAt_blaschkeProduct hB hz).symm)
+    (fun z hz => by rw [analyticOrderAt_blaschkeProduct hB hz]; exact hB.ne_top hz) z hz
+
+/-- **Garnett II.5.2.** For a nonzero function `f` in the Nevanlinna class, `log ‖f / B‖` is the
+least harmonic majorant of `log ‖f‖`. -/
+theorem MemNevanlinnaDisc.isLeastHarmonicMajorant_log_norm_blaschkeQuotient {f : ℂ → ℂ}
+    (hf : MemNevanlinnaDisc f) (hf_ne : ∃ z ∈ unitDisc, f z ≠ 0) :
+    Subharmonic.IsLeastHarmonicMajorant (fun z => Real.log ‖blaschkeQuotient f z‖)
+      (logNormBot ∘ f) unitDisc := by
   have hB := hf.blaschkeCondition hf_ne
   set B := BlaschkeProduct (analyticOrderAt f)
-  have hfa : AnalyticOnNhd ℂ f unitDisc := isOpen_ball.analyticOn_iff_analyticOnNhd.mp hf.1
   have hBa : AnalyticOnNhd ℂ B unitDisc := analyticOnNhd_blaschkeProduct hB
-  -- `B` has the zeros of `f` with the same multiplicities (Theorem II.2.2), so `f / B` has only
-  -- removable singularities; removing them gives a zero-free analytic `g₀` with `f = B g₀`.
-  obtain ⟨g₀, hg₀, hg₀_ne, hfg₀⟩ := hfa.exists_eq_mul_of_analyticOrderAt_eq hBa
-    (fun z hz => (analyticOrderAt_blaschkeProduct hB hz).symm)
-    (fun z hz => by rw [analyticOrderAt_blaschkeProduct hB hz]; exact hB.ne_top hz)
+  set g := blaschkeQuotient f
+  have hg : AnalyticOnNhd ℂ g unitDisc := hf.analyticOnNhd_blaschkeQuotient hf_ne
+  have hg_ne : ∀ z ∈ unitDisc, g z ≠ 0 := hf.blaschkeQuotient_ne_zero hf_ne
+  have hfg : ∀ z ∈ unitDisc, f z = B z * g z := hf.eq_blaschkeProduct_mul_blaschkeQuotient hf_ne
   -- By (5.1), `log⁺ |f| ≤ U` for a harmonic `U`, and Theorem I.6.7 gives the least harmonic
   -- majorant `u ≤ U` of `log |f|`.
+  obtain ⟨U, hU, hUle⟩ := (memNevanlinnaDisc_iff_hasHarmonicMajorant hf.1 hf.2.2).mp hf
+  have hUmaj : Subharmonic.IsHarmonicMajorant U (logNormBot ∘ f) unitDisc := by
+    refine ⟨hU, fun z hz => ?_⟩
+    by_cases hfz : f z = 0
+    · simp [logNormBot, hfz]
+    · simpa [logNormBot, hfz] using (le_max_right _ _).trans (WithBot.coe_le_coe.mp (hUle z hz))
+  obtain ⟨u, hu, -⟩ := Subharmonic.exists_isLeastHarmonicMajorant_tendsto_poissonModification
+    (logNormBot_comp_analytic_subharmonicOn_scalar_complex isOpen_ball hf.1)
+    (by
+      obtain ⟨z, hz, hfz⟩ := hf_ne
+      exact ⟨z, hz, by simp [logNormBot, hfz]⟩)
+    ⟨U, hUmaj⟩
+  -- As `|B| ≤ 1`, `log |g|` is a harmonic majorant of `log |f|`, so `u ≤ log |g|`.
+  have hlog_g : InnerProductSpace.HarmonicOnNhd (fun z => Real.log ‖g z‖) unitDisc :=
+    fun z hz => (hg z hz).harmonicAt_log_norm (hg_ne z hz)
+  have hu_le : ∀ z ∈ unitDisc, u z ≤ Real.log ‖g z‖ := by
+    refine hu.2 _ ⟨hlog_g, fun z hz => ?_⟩
+    by_cases hfz : f z = 0
+    · simp [logNormBot, hfz]
+    have hBz : B z ≠ 0 := fun h => hfz (by rw [hfg z hz, h, zero_mul])
+    simp only [Function.comp_apply, logNormBot, hfz, ↓reduceIte]
+    rw [hfg z hz, norm_mul, Real.log_mul (norm_ne_zero_iff.mpr hBz)
+      (norm_ne_zero_iff.mpr (hg_ne z hz))]
+    exact WithBot.coe_le_coe.mpr (add_le_of_nonpos_left
+      (Real.log_nonpos (norm_nonneg _) (norm_blaschkeProduct_le_one hB hz)))
+  -- Conversely, `u - log |g|` is a harmonic majorant of `log |B|`, whose least harmonic majorant
+  -- is `0` by Theorem II.2.4; hence `u = log |g|`.
+  have hB0 : Subharmonic.IsLeastHarmonicMajorant 0 (logNormBot ∘ B) unitDisc :=
+    (tendsto_withBotRadialMean_logNormBot_iff_isLeastHarmonicMajorant_zero hBa
+      fun z hz => norm_blaschkeProduct_le_one hB hz).mp
+      (by simpa using tendsto_withBotRadialMean_logNormBot_blaschkeProduct hB (c := 1) (by simp))
+  have hu_eq : ∀ z ∈ unitDisc, u z = Real.log ‖g z‖ := by
+    intro z hz
+    refine le_antisymm (hu_le z hz) (sub_nonneg.mp
+      (hB0.2 (fun w => u w - Real.log ‖g w‖) ⟨hu.1.1.sub hlog_g, fun w hw => ?_⟩ z hz))
+    by_cases hBw : B w = 0
+    · simp [logNormBot, hBw]
+    have hfw : f w ≠ 0 := by rw [hfg w hw]; exact mul_ne_zero hBw (hg_ne w hw)
+    have hmaj : Real.log ‖f w‖ ≤ u w := by simpa [logNormBot, hfw] using hu.1.2 w hw
+    rw [hfg w hw, norm_mul, Real.log_mul (norm_ne_zero_iff.mpr hBw)
+      (norm_ne_zero_iff.mpr (hg_ne w hw))] at hmaj
+    simp only [Function.comp_apply, logNormBot, hBw, ↓reduceIte]
+    exact WithBot.coe_le_coe.mpr (by linarith)
+  exact hu.congr isOpen_ball hu_eq
+
+/-- **Garnett II.5.2.** For a nonzero function in the Nevanlinna class, `f / B` belongs to the
+Nevanlinna class. -/
+theorem MemNevanlinnaDisc.memNevanlinnaDisc_blaschkeQuotient {f : ℂ → ℂ}
+    (hf : MemNevanlinnaDisc f) (hf_ne : ∃ z ∈ unitDisc, f z ≠ 0) :
+    MemNevanlinnaDisc (blaschkeQuotient f) := by
+  -- By (5.1), `log⁺ |f| ≤ U` for a harmonic `U`, which therefore majorizes `log |f|`.
   obtain ⟨U, hU, hUle⟩ := (memNevanlinnaDisc_iff_hasHarmonicMajorant hf.1 hf.2.2).mp hf
   have hU_nonneg : ∀ z ∈ unitDisc, 0 ≤ U z :=
     fun z hz => posLog_nonneg.trans (WithBot.coe_le_coe.mp (hUle z hz))
@@ -161,56 +279,13 @@ theorem MemNevanlinnaDisc.exists_eq_blaschkeProduct_mul {f : ℂ → ℂ} (hf : 
     by_cases hfz : f z = 0
     · simp [logNormBot, hfz]
     · simpa [logNormBot, hfz] using (le_max_right _ _).trans (WithBot.coe_le_coe.mp (hUle z hz))
-  obtain ⟨u, hu, -⟩ := Subharmonic.exists_isLeastHarmonicMajorant_tendsto_poissonModification
-    (logNormBot_comp_analytic_subharmonicOn_scalar isOpen_ball hf.1)
-    (by
-      obtain ⟨z, hz, hfz⟩ := hf_ne
-      exact ⟨z, hz, by simp [logNormBot, hfz]⟩)
-    ⟨U, hUmaj⟩
-  -- As `|B| ≤ 1`, `log |g₀|` is a harmonic majorant of `log |f|`, so `u ≤ log |g₀|`.
-  have hlog_g₀ : InnerProductSpace.HarmonicOnNhd (fun z => Real.log ‖g₀ z‖) unitDisc :=
-    fun z hz => (hg₀ z hz).harmonicAt_log_norm (hg₀_ne z hz)
-  have hu_le : ∀ z ∈ unitDisc, u z ≤ Real.log ‖g₀ z‖ := by
-    refine hu.2 _ ⟨hlog_g₀, fun z hz => ?_⟩
-    by_cases hfz : f z = 0
-    · simp [logNormBot, hfz]
-    have hBz : B z ≠ 0 := fun h => hfz (by rw [hfg₀ z hz, h, zero_mul])
-    simp only [Function.comp_apply, logNormBot, hfz, ↓reduceIte]
-    rw [hfg₀ z hz, norm_mul, Real.log_mul (norm_ne_zero_iff.mpr hBz)
-      (norm_ne_zero_iff.mpr (hg₀_ne z hz))]
-    exact WithBot.coe_le_coe.mpr (add_le_of_nonpos_left
-      (Real.log_nonpos (norm_nonneg _) (norm_blaschkeProduct_le_one hB hz)))
-  -- Conversely, `u - log |g₀|` is a harmonic majorant of `log |B|`, whose least harmonic majorant
-  -- is `0` by Theorem II.2.4; hence `u = log |g₀|`.
-  have hB0 : Subharmonic.IsLeastHarmonicMajorant 0 (logNormBot ∘ B) unitDisc :=
-    (tendsto_withBotRadialMean_logNormBot_iff_isLeastHarmonicMajorant_zero hBa
-      fun z hz => norm_blaschkeProduct_le_one hB hz).mp
-      (by simpa using tendsto_withBotRadialMean_logNormBot_blaschkeProduct hB (c := 1) (by simp))
-  have hu_eq : ∀ z ∈ unitDisc, u z = Real.log ‖g₀ z‖ := by
-    intro z hz
-    refine le_antisymm (hu_le z hz) (sub_nonneg.mp
-      (hB0.2 (fun w => u w - Real.log ‖g₀ w‖) ⟨hu.1.1.sub hlog_g₀, fun w hw => ?_⟩ z hz))
-    by_cases hBw : B w = 0
-    · simp [logNormBot, hBw]
-    have hfw : f w ≠ 0 := by rw [hfg₀ w hw]; exact mul_ne_zero hBw (hg₀_ne w hw)
-    have hmaj : Real.log ‖f w‖ ≤ u w := by simpa [logNormBot, hfw] using hu.1.2 w hw
-    rw [hfg₀ w hw, norm_mul, Real.log_mul (norm_ne_zero_iff.mpr hBw)
-      (norm_ne_zero_iff.mpr (hg₀_ne w hw))] at hmaj
-    simp only [Function.comp_apply, logNormBot, hBw, ↓reduceIte]
-    exact WithBot.coe_le_coe.mpr (by linarith)
-  -- Extend `g₀` by zero off the disc.
-  let g : ℂ → ℂ := fun z => if z ∈ unitDisc then g₀ z else 0
-  have hg_eq : EqOn g g₀ unitDisc := fun z hz => by simp [g, hz]
-  -- Finally `log⁺ |g| = max(u, 0) ≤ U`, so `g ∈ N` by (5.1).
-  have hgN : MemNevanlinnaDisc g := by
-    refine (memNevanlinnaDisc_iff_hasHarmonicMajorant (hg₀.analyticOn.congr hg_eq)
-      fun z hz => by simp [g, hz]).mpr ⟨U, hU, fun z hz => ?_⟩
-    show (log⁺ ‖g z‖ : WithBot ℝ) ≤ U z
-    rw [hg_eq hz]
-    exact WithBot.coe_le_coe.mpr (max_le (hU_nonneg z hz) (hu_eq z hz ▸ hu.2 U hUmaj z hz))
-  refine ⟨g, hgN, fun z hz => by rw [hg_eq hz]; exact hg₀_ne z hz,
-    fun z hz => by rw [hg_eq hz]; exact hfg₀ z hz, hu.congr isOpen_ball fun z hz => ?_⟩
-  simp only [hg_eq hz, hu_eq z hz]
+  have hu := hf.isLeastHarmonicMajorant_log_norm_blaschkeQuotient hf_ne
+  -- `log⁺ |f / B| = max(log |f / B|, 0) ≤ U`, so `f / B ∈ N` by (5.1).
+  refine (memNevanlinnaDisc_iff_hasHarmonicMajorant
+    (hf.analyticOnNhd_blaschkeQuotient hf_ne).analyticOn
+    fun z hz => by simp [blaschkeQuotient, hz]).mpr ⟨U, hU, fun z hz => ?_⟩
+  show (log⁺ ‖blaschkeQuotient f z‖ : WithBot ℝ) ≤ U z
+  exact WithBot.coe_le_coe.mpr (max_le (hU_nonneg z hz) (hu.2 U hUmaj z hz))
 
 /-- The representation from the proof of Garnett II.5.3: a nonzero function in the Nevanlinna class
 is `B h G₂ / G₁` on the disc, where `B` is its Blaschke product, `|h| = 1`, and `G₁, G₂ ∈ H^∞` are
@@ -224,7 +299,11 @@ theorem MemNevanlinnaDisc.exists_eq_blaschkeProduct_mul_div {f : ℂ → ℂ}
       ∀ z ∈ unitDisc, f z = BlaschkeProduct (analyticOrderAt f) z * h z * G₂ z / G₁ z := by
   -- Lemma II.5.2: `f = B g` with `g ∈ N` zero-free and `log |g|` the least harmonic majorant of
   -- `log |f|`.
-  obtain ⟨g, hgN, hg_ne, hfg, hu⟩ := hf.exists_eq_blaschkeProduct_mul hf_ne
+  have hgN := hf.memNevanlinnaDisc_blaschkeQuotient hf_ne
+  have hg_ne := hf.blaschkeQuotient_ne_zero hf_ne
+  have hfg := hf.eq_blaschkeProduct_mul_blaschkeQuotient hf_ne
+  have hu := hf.isLeastHarmonicMajorant_log_norm_blaschkeQuotient hf_ne
+  set g := blaschkeQuotient f
   have hga : AnalyticOnNhd ℂ g unitDisc := isOpen_ball.analyticOn_iff_analyticOnNhd.mp hgN.1
   -- `log |g| = u₁ - u₂` with `u₁ = U ≥ 0` a harmonic majorant of `log⁺ |f|` from (5.1) and
   -- `u₂ = U - log |g| ≥ 0`, since `log |g| ≤ U` by leastness.
@@ -349,24 +428,22 @@ theorem MemNevanlinnaDisc.integrable_log_norm_boundaryValue {f : ℂ → ℂ}
   filter_upwards [hae] with ζ ⟨hnorm, h₁, h₂⟩
   rw [Pi.sub_apply, hnorm, Real.log_div (norm_ne_zero_iff.mpr h₂) (norm_ne_zero_iff.mpr h₁)]
 
-/-- **Garnett II, (5.3).** For a nonzero function `f` in the Nevanlinna class, the least harmonic
-majorant of `log ‖f‖` is the Poisson integral of `log ‖f*‖ dθ/2π + dμ_s`, for a finite signed
-measure `μ_s` on the unit circle singular to arclength. -/
-theorem MemNevanlinnaDisc.exists_mutuallySingular_isLeastHarmonicMajorant {f : ℂ → ℂ}
-    (hf : MemNevanlinnaDisc f) (hf_ne : ∃ z ∈ unitDisc, f z ≠ 0) :
-    ∃ μs : SignedMeasure ℂ, μs.totalVariation (sphere 0 1)ᶜ = 0 ∧
-      μs ⟂ᵥ (circleMeasure 0 1).toENNRealVectorMeasure ∧
-      Subharmonic.IsLeastHarmonicMajorant
-        P[0; (fun ζ => Real.log ‖boundaryValue f ζ‖) ∂ᵥ circleMeasure 0 1 + μs]
-        (logNormBot ∘ f) unitDisc := by
+/-- **Garnett II, (5.3).** For a nonzero function `f` in the Nevanlinna class, if the least
+harmonic majorant of `log ‖f‖` is `P[μ]` for a finite signed measure `μ` on the unit circle, then
+`dμ = log ‖f*‖ dθ/2π + dμ_s`, where `μ_s` is the singular part of `μ`. -/
+theorem MemNevanlinnaDisc.log_boundaryValue_add_singularPart_eq {f : ℂ → ℂ}
+    (hf : MemNevanlinnaDisc f) (hf_ne : ∃ z ∈ unitDisc, f z ≠ 0) {μ : SignedMeasure ℂ}
+    (hμ : μ.totalVariation (sphere 0 1)ᶜ = 0)
+    (hμmaj : Subharmonic.IsLeastHarmonicMajorant P[0; μ] (logNormBot ∘ f) unitDisc) :
+    (fun ζ => Real.log ‖boundaryValue f ζ‖) ∂ᵥ circleMeasure 0 1 +
+      μ.singularPart (circleMeasure 0 1) = μ := by
   set σ := circleMeasure 0 1
-  -- Theorem II.5.1: the least harmonic majorant of `log |f|` is `P[μ]`; by Lemma II.5.2 it is
-  -- also `log |g|`, where `f = B g`.
-  obtain ⟨μ, hμ, hμmaj⟩ :=
-    (memNevanlinnaDisc_iff_exists_signedMeasure_isLeastHarmonicMajorant hf.1 hf.2.2 hf_ne).mp hf
+  -- By Lemma II.5.2 the least harmonic majorant `P[μ]` is also `log |g|`, where `f = B g`.
   have hB := hf.blaschkeCondition hf_ne
   set B := BlaschkeProduct (analyticOrderAt f)
-  obtain ⟨g, -, -, hfg, hu⟩ := hf.exists_eq_blaschkeProduct_mul hf_ne
+  have hfg := hf.eq_blaschkeProduct_mul_blaschkeQuotient hf_ne
+  have hu := hf.isLeastHarmonicMajorant_log_norm_blaschkeQuotient hf_ne
+  set g := blaschkeQuotient f
   have hgμ := hu.unique hμmaj
   -- Write `dμ = k dθ/2π + dμ_s`. By Theorem I.5.3, `log |g| = P[μ]` has nontangential limit `k`
   -- almost everywhere; since `|B*| = 1`, that limit is also `log |f*|`. Hence `k = log |f*|`.
@@ -394,9 +471,25 @@ theorem MemNevanlinnaDisc.exists_mutuallySingular_isLeastHarmonicMajorant {f : �
   have hdensity : σ.withDensityᵥ k = σ.withDensityᵥ fun ζ => Real.log ‖boundaryValue f ζ‖ :=
     (Integrable.withDensityᵥ_eq_iff (SignedMeasure.integrable_rnDeriv μ σ)
       (hf.integrable_log_norm_boundaryValue hf_ne)).mpr hk
-  have hdecomp : (fun ζ => Real.log ‖boundaryValue f ζ‖) ∂ᵥ σ + μ.singularPart σ = μ := by
-    rw [← hdensity, add_comm]
-    exact SignedMeasure.singularPart_add_withDensity_rnDeriv_eq σ μ
+  rw [← hdensity, add_comm]
+  exact SignedMeasure.singularPart_add_withDensity_rnDeriv_eq σ μ
+
+/-- **Garnett II, (5.3).** For a nonzero function `f` in the Nevanlinna class, the least harmonic
+majorant of `log ‖f‖` is the Poisson integral of `log ‖f*‖ dθ/2π + dμ_s`, for a finite signed
+measure `μ_s` on the unit circle singular to arclength. -/
+theorem MemNevanlinnaDisc.exists_mutuallySingular_isLeastHarmonicMajorant {f : ℂ → ℂ}
+    (hf : MemNevanlinnaDisc f) (hf_ne : ∃ z ∈ unitDisc, f z ≠ 0) :
+    ∃ μs : SignedMeasure ℂ, μs.totalVariation (sphere 0 1)ᶜ = 0 ∧
+      μs ⟂ᵥ (circleMeasure 0 1).toENNRealVectorMeasure ∧
+      Subharmonic.IsLeastHarmonicMajorant
+        P[0; (fun ζ => Real.log ‖boundaryValue f ζ‖) ∂ᵥ circleMeasure 0 1 + μs]
+        (logNormBot ∘ f) unitDisc := by
+  set σ := circleMeasure 0 1
+  -- Theorem II.5.1: the least harmonic majorant of `log |f|` is `P[μ]`, and
+  -- `μ = log |f*| dθ/2π + μ_s` with `μ_s` the singular part of `μ`.
+  obtain ⟨μ, hμ, hμmaj⟩ :=
+    (memNevanlinnaDisc_iff_exists_signedMeasure_isLeastHarmonicMajorant hf.1 hf.2.2 hf_ne).mp hf
+  have hdecomp := hf.log_boundaryValue_add_singularPart_eq hf_ne hμ hμmaj
   -- `μ_s` lives on the circle, since `|μ_s| ≤ |μ|`.
   have hsing_le : (μ.singularPart σ).totalVariation ≤ μ.totalVariation := by
     rw [SignedMeasure.singularPart_totalVariation, SignedMeasure.totalVariation]

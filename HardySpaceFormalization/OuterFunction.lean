@@ -62,6 +62,19 @@ theorem log_norm_outerFunction {k : ℂ → ℝ} (hk : Integrable k (circleMeasu
     Real.log ‖outerFunction k z‖ = P[0; k ∂ᵥ circleMeasure 0 1] z := by
   rw [norm_outerFunction hk hz, Real.log_exp]
 
+/-- At the origin the Herglotz--Riesz kernel is `1` on the circle, so `O_k(0) = e^{∫ k dσ}`. -/
+theorem outerFunction_zero (k : ℂ → ℝ) :
+    outerFunction k 0 = Real.exp (∫ ζ, k ζ ∂circleMeasure 0 1) := by
+  have h : ∫ ζ, herglotzRieszKernel 0 0 ζ * (k ζ : ℂ) ∂circleMeasure 0 1 =
+      ∫ ζ, (k ζ : ℂ) ∂circleMeasure 0 1 := by
+    refine integral_congr_ae ?_
+    filter_upwards [ae_iff.2 (circleMeasure_compl_sphere (c := 0) zero_le_one)] with ζ hζ
+    have hζ0 : ζ ≠ 0 := by
+      rintro rfl
+      simp at hζ
+    simp [herglotzRieszKernel_def, hζ0]
+  rw [outerFunction, h, integral_complex_ofReal, ofReal_exp]
+
 /-- The outer-function formula with integrable boundary log-data is an outer function. -/
 theorem isOuterFunction_outerFunction {k : ℂ → ℝ} (hk : Integrable k (circleMeasure 0 1)) :
     IsOuterFunction (outerFunction k) :=

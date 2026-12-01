@@ -45,7 +45,11 @@ theorem MemNevanlinnaDisc.exists_isCanonicalFactorization {f : ℂ → ℂ}
     ∃ (F : ℂ → ℂ) (μ₁ μ₂ : Measure ℂ), IsCanonicalFactorization f F μ₁ μ₂ := by
   -- Claude without review
   -- II.5.2: `f = B g` with `g` zero-free and `log |g|` the least harmonic majorant of `log |f|`.
-  obtain ⟨g, hgN, hg_ne, hfg, hg_lhm⟩ := hf.exists_eq_blaschkeProduct_mul hf_ne
+  have hgN := hf.memNevanlinnaDisc_blaschkeQuotient hf_ne
+  have hg_ne := hf.blaschkeQuotient_ne_zero hf_ne
+  have hfg := hf.eq_blaschkeProduct_mul_blaschkeQuotient hf_ne
+  have hg_lhm := hf.isLeastHarmonicMajorant_log_norm_blaschkeQuotient hf_ne
+  set g := blaschkeQuotient f
   -- (5.2), (5.3): that majorant is `P[k dσ + μs]`, with `k = log |f*|` and `μs ⟂ σ`.
   set k : ℂ → ℝ := fun ζ => Real.log ‖boundaryValue f ζ‖ with hk_def
   have hk : Integrable k (circleMeasure 0 1) := hf.integrable_log_norm_boundaryValue hf_ne

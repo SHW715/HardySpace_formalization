@@ -2,7 +2,7 @@ import HardySpaceFormalization.Poisson_lemma
 import HardySpaceFormalization.HarmonicComp
 import Mathlib.MeasureTheory.VectorMeasure.Decomposition.Jordan
 import HardySpaceFormalization.SignedMeasure
-import HardySpaceFormalization.Harmonic_max_principle
+import HardySpaceFormalization.Harmonic_max_principle_complex
 import HardySpaceFormalization.circleMeasure
 import HardySpaceFormalization.HardySpaceDisc
 import HardySpaceFormalization.LpDuality
@@ -149,7 +149,7 @@ theorem harmonicOnNhd_intervalIntegral_of_harmonicOnNhd
     simpa [abs_of_pos hr.1] using hy
   have hslice_mean : ∀ θ ∈ uIcc a b, ballAverage (fun w : ℂ => Φ w θ) x r = Φ x θ := by
     intro θ hθ
-    exact HarmonicOnNhd.ballAverage_eq hr.1
+    exact HarmonicOnNhd.ballAverage_eq_complex hr.1
       ((hΦ θ hθ).mono (by simpa [abs_of_pos hr.1] using hclosed_sub))
   have hswap : ballAverage (fun w : ℂ => ∫ θ in a..b, Φ w θ) x r =
         ∫ θ in a..b, ballAverage (fun w : ℂ => Φ w θ) x r :=
@@ -912,6 +912,32 @@ theorem eq_of_eqOn_poissonIntegral (hR : 0 < R) {μ ν : SignedMeasure ℂ}
   show μ₁.toSignedMeasure - μ₂.toSignedMeasure = ν₁.toSignedMeasure - ν₂.toSignedMeasure
   rw [sub_eq_sub_iff_add_eq_add]
   exact hm
+
+open Classical in
+/-- The **representing measure** of a function `u` on the disc `ball c R`: the finite signed
+measure carried by the circle `sphere c R` whose Poisson integral is `u` on the disc, or `0` if
+there is none. It is unique by `eq_of_eqOn_poissonIntegral`, so the choice does not affect its
+value. -/
+noncomputable def poissonMeasure (c : ℂ) (R : ℝ) (u : ℂ → ℝ) : SignedMeasure ℂ :=
+  if h : ∃ μ : SignedMeasure ℂ, μ.totalVariation (sphere c R)ᶜ = 0 ∧ EqOn u P[c; μ] (ball c R)
+  then h.choose else 0
+
+/-- If `u` is the Poisson integral of some finite signed measure carried by the circle, then
+`poissonMeasure c R u` is such a measure. -/
+theorem poissonMeasure_spec {u : ℂ → ℝ}
+    (h : ∃ μ : SignedMeasure ℂ, μ.totalVariation (sphere c R)ᶜ = 0 ∧ EqOn u P[c; μ] (ball c R)) :
+    (poissonMeasure c R u).totalVariation (sphere c R)ᶜ = 0 ∧
+      EqOn u P[c; poissonMeasure c R u] (ball c R) := by
+  rw [poissonMeasure, dite_eq_left h]
+  exact h.choose_spec
+
+/-- If `u` is the Poisson integral of a finite signed measure `μ` carried by the circle, then
+`μ` is the representing measure of `u`. -/
+theorem poissonMeasure_eq (hR : 0 < R) {u : ℂ → ℝ} {μ : SignedMeasure ℂ}
+    (hμ : μ.totalVariation (sphere c R)ᶜ = 0) (hu : EqOn u P[c; μ] (ball c R)) :
+    poissonMeasure c R u = μ := by
+  obtain ⟨hcar, hP⟩ := poissonMeasure_spec ⟨μ, hμ, hu⟩
+  exact eq_of_eqOn_poissonIntegral hR hcar hμ fun z hz => (hP hz).symm.trans (hu hz)
 
 
 

@@ -438,7 +438,7 @@ theorem blaschkeCondition_of_hasHarmonicMajorant {f : ℂ → ℂ}
   obtain ⟨n, g, hg, hg0, hfg⟩ := hf.exists_eq_pow_mul_unitDisc hf_ne
   have hgmaj := hasHarmonicMajorant_logNormBot_of_eq_pow_mul hg hfg hmaj
   obtain ⟨u, hu, _⟩ := exists_isLeastHarmonicMajorant_tendsto_poissonModification
-    (logNormBot_comp_analytic_subharmonicOn_scalar isOpen_ball hg.analyticOn)
+    (logNormBot_comp_analytic_subharmonicOn_scalar_complex isOpen_ball hg.analyticOn)
     ⟨0, by simp, by simp [logNormBot, hg0]⟩ hgmaj
   have hsum := blaschkeSum_le_of_isLeastHarmonicMajorant hg.analyticOn hg0 hu
   have hgB : BlaschkeCondition (analyticOrderAt g) := hsum.trans_lt ENNReal.ofReal_lt_top
@@ -1218,7 +1218,7 @@ theorem tendsto_withBotRadialMean_logNormBot_iff_isLeastHarmonicMajorant_zero
       have := hz.2 _ hneg 0 h0
       norm_num at this
   obtain ⟨u, hu, hlim⟩ := exists_isLeastHarmonicMajorant_tendsto_poissonModification
-    (logNormBot_comp_analytic_subharmonicOn_scalar isOpen_ball hf.analyticOn) hne
+    (logNormBot_comp_analytic_subharmonicOn_scalar_complex isOpen_ball hf.analyticOn) hne
     ⟨0, hzero⟩
   have hmean : Tendsto (fun r => withBotRadialMean (logNormBot ∘ f) r)
       (𝓝[<] 1) (𝓝 (u 0 : WithBot ℝ)) := by
@@ -1230,7 +1230,7 @@ theorem tendsto_withBotRadialMean_logNormBot_iff_isLeastHarmonicMajorant_zero
     have hu0 : u 0 = 0 := by
       exact_mod_cast tendsto_nhds_unique hmean hmean0
     have hle : ∀ z ∈ ball 0 1, u z ≤ 0 := hu.2 0 hzero
-    obtain ⟨c, hc⟩ := harmonic_maximum_minimum_principle_general
+    obtain ⟨c, hc⟩ := harmonic_maximum_minimum_principle_complex
       isOpen_ball (convex_ball (0 : ℂ) 1).isPreconnected hu.1.1
       (Or.inl ⟨0, h0, fun z hz => (hle z hz).trans_eq hu0.symm⟩)
     have hueq : ∀ z ∈ ball 0 1, u z = 0 := fun z hz =>
@@ -1240,3 +1240,55 @@ theorem tendsto_withBotRadialMean_logNormBot_iff_isLeastHarmonicMajorant_zero
   · intro hz
     have hu0 : u 0 = 0 := le_antisymm (hu.2 0 hzero 0 h0) (hz.2 u hu.1 0 h0)
     simpa only [hu0, WithBot.coe_zero] using hmean
+
+/-- A Blaschke product has a positive real leading coefficient at `0`: the factor at `0` is
+`z ^ m 0`, and each normalized factor at `a ≠ 0` takes the value `|a|` at `0`. -/
+theorem BlaschkeCondition.exists_pos_meromorphicTrailingCoeffAt_blaschkeProduct
+    {m : ℂ → ℕ∞} (hm : BlaschkeCondition m) :
+    ∃ r : ℝ, 0 < r ∧ meromorphicTrailingCoeffAt (BlaschkeProduct m) 0 = r := by
+  open scoped ComplexOrder in
+  have h0 : (0 : ℂ) ∈ Metric.ball (0 : ℂ) 1 := Metric.mem_ball_self one_pos
+  -- Split off the zeros at `0`: `B = z ^ m 0 * B'` with `B'` the Blaschke product without them.
+  set m' : ℂ → ℕ∞ := Function.update m 0 0 with hm'_def
+  have hm'0 : m' 0 = 0 := by simp [m']
+  have hm' : BlaschkeCondition m' := hm.mono fun a => by
+    by_cases ha : a = 0
+    · subst ha; simp [m']
+    · simp [m', Function.update_of_ne ha]
+  have hB'an : AnalyticAt ℂ (BlaschkeProduct m') 0 := analyticOnNhd_blaschkeProduct hm' 0 h0
+  have hB'0 : BlaschkeProduct m' 0 ≠ 0 :=
+    blaschkeProduct_ne_zero_of_multiplicity_eq_zero hm' h0 hm'0
+  have hlead : meromorphicTrailingCoeffAt (BlaschkeProduct m) 0 = BlaschkeProduct m' 0 := by
+    refine hB'an.meromorphicTrailingCoeffAt_of_ne_zero_of_eq_nhdsNE (n := ((m 0).toNat : ℤ)) hB'0
+      ?_
+    filter_upwards [nhdsWithin_le_nhds (Metric.isOpen_ball.mem_nhds h0)] with z hz
+    rw [blaschkeProduct_eq_normedBlaschkeFactor_pow_mul hm h0 hz, sub_zero, zpow_natCast,
+      smul_eq_mul]
+    congr 1
+    simp [normedBlaschkeFactor, BlaschkeFactor]
+  -- `B'(0) ≥ 0`, as a limit of finite products of the values `|a| ^ m a ≥ 0` of the factors.
+  have hfactor : ∀ a : Metric.ball (0 : ℂ) 1, 0 ≤ blaschkeProductFactor m' a 0 := by
+    intro a
+    by_cases ha : (a : ℂ) = 0
+    · simp [blaschkeProductFactor, ha]
+    · have hval : normedBlaschkeFactor 1 a 0 = (‖(a : ℂ)‖ : ℂ) := by
+        have hn : (‖(a : ℂ)‖ : ℂ) ≠ 0 := by exact_mod_cast norm_ne_zero_iff.mpr ha
+        simp only [normedBlaschkeFactor, ha, ↓reduceIte, BlaschkeFactor, Pi.smul_apply,
+          smul_eq_mul]
+        field_simp
+        rw [← Complex.conj_mul']
+        push_cast
+        ring
+      simp only [blaschkeProductFactor, ha, ↓reduceIte, hval]
+      exact pow_nonneg (Complex.zero_le_real.mpr (norm_nonneg _)) _
+  have hnonneg : 0 ≤ BlaschkeProduct m' 0 := by
+    have := Complex.orderClosedTopology
+    refine isClosed_Ici.mem_of_tendsto
+      ((tendstoLocallyUniformlyOn_blaschkeProduct hm').tendsto_at h0)
+      (Filter.Eventually.of_forall fun s => ?_)
+    exact mul_nonneg (pow_nonneg le_rfl _) (Finset.prod_nonneg fun a _ => hfactor a)
+  refine ⟨(BlaschkeProduct m' 0).re, ?_, ?_⟩
+  · have hre := (Complex.nonneg_iff.mp hnonneg)
+    refine lt_of_le_of_ne hre.1 fun h => hB'0 (Complex.ext h.symm hre.2.symm)
+  · rw [hlead]
+    exact Complex.ext rfl (Complex.nonneg_iff.mp hnonneg).2.symm

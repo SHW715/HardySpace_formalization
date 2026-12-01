@@ -3,7 +3,7 @@
 % Included from main.tex via \input{chapters/appendix}, after \appendix.
 
 \chapter{\texorpdfstring{$L^p$ Duality}{L^p Duality}}
-Let $(X,\mu)$ be a measure space.
+Let $(X,\F,\mu)$ be a measure space.
 Let $p,q,r\in\mathbb{R}$ be \textbf{H\"{o}lder triple}, i.e. they satisfy:
 \begin{equation*}
     \frac{1}{p}+\frac{1}{q}=\frac{1}{r}
@@ -195,11 +195,165 @@ The same conclusion holds for $p=\infty$ provided $\mu$ is $\sigma$-finite.
 \end{theorem}
 
 
+More generally, we have:
+\begin{theorem}[Surjectivity of $L^p$-pairing]\label{Surjectivity of Lp-pairing}
+Let $p$ and $q$ be H\"{o}lder conjugate with $1<p\leq\infty$, let $E,F$ be $\Bbbk$-normed spaces, and let
+$B:E\rightarrow F^*$ be a surjective isometry. Suppose that $F^*$ has the \textbf{Radon--Nikodym property}
+with respect to $\mu$, i.e. every $F^*$-valued vector measure of bounded variation whose variation is
+absolutely continuous with respect to $\mu$ has a Bochner integrable density with respect to $\mu$.
+If $p<\infty$, for each $\phi\in(L^q(X;F))^*$ there exists $f\in L^p(X;E)$ such that
+$\phi(g)=\int_X B(f(x),g(x))\, d\mu(x)$ for all $g\in L^q(X;F)$, and hence
+$\Phi_B^p:L^p(X;E)\rightarrow(L^q(X;F))^*$ is an isometric isomorphism.
+The same conclusion holds for $p=\infty$ provided $\mu$ is $\sigma$-finite.
+\end{theorem}
+
+Here's the definition of \textbf{Radon--Nikodym property}:
+\begin{definition}
+Let $Y$ be a real Banach space. For a countably additive vector measure $G$ on $X$ with values in $Y$,
+its \textbf{variation} is the measure
+\begin{equation*}
+    |G|(A):=\sup\Big\{\sum_{i=1}^n\|G(A_i)\| : A_1,\dots,A_n\subset A \text{ pairwise disjoint measurable}\Big\}.
+\end{equation*}
+We say $Y$ has the \textbf{Radon--Nikodym property} with respect to $\mu$ if for every $Y$-valued vector
+measure $G$ on $X$ with $|G|(X)<\infty$ and $|G|\ll\mu$, there exists a Bochner integrable $g:X\rightarrow Y$ such that
+\begin{equation*}
+    G(A)=\int_A g\, d\mu \quad\text{for all measurable } A\subset X.
+\end{equation*}
+\end{definition}
+
+\begin{proof}[Proof of \ref{Surjectivity of Lp-pairing}]
+(\textcolor{red}{skip}). So it suffices to show that 
+\begin{lemma}
+Let $p$ and $q$ be H\"{o}lder conjugate with $1<p\leq\infty$, let $F$ be a $\Bbbk$-normed space, and let
+$J:F^*\times F\rightarrow\Bbbk$ be the canonical pairing. Suppose that $F^*$ has the Radon--Nikodym property
+with respect to $\mu$. If $p<\infty$, for each $\phi\in(L^q(X;F))^*$ there exists $h\in L^p(X;F^*)$ such that
+$\phi(g)=\int_X h(x)(g(x))\, d\mu(x)$ for all $g\in L^q(X;F)$, i.e.
+$\Phi_J^p:L^p(X;F^*)\rightarrow(L^q(X;F))^*$ is surjective.
+The same conclusion holds for $p=\infty$ provided $\mu$ is $\sigma$-finite.
+\end{lemma}
+\begin{proof}[Proof of Lemma]
+First consider $\mu$ is finite. Given $v\in F$, consider $\1_A v: x\mapsto \1_A(x)v$, as $\mu(X)<\infty$,
+we can see that $\1_A v\in L^q(X;F)$. Now we define:
+\begin{equation*}
+    G : \F\times F\rightarrow \Bbbk,\quad G(A)(v)=\Phi(\1_A v)
+\end{equation*}
+First we claim that for all $A\in \F$, $G(A):F\rightarrow \Bbbk$ is a continuous linear functional, i.e. 
+$G(A)\in F^*$. The linearity is easy to check. For boundedness, as
+\begin{equation*}
+    \|\1_A v\|_q=\left(\int_A \|v\|^q d\mu\right)^{1/q}=\mu(A)^{1/q}\|v\|,
+\end{equation*}
+so 
+\begin{equation*}
+    |G(A)(v)|=|\Phi(\1_A v)|\leq \|\Phi\|\|\1_Av\|_q=\|\Phi\|\mu(A)^{1/q}\|v\|,
+\end{equation*}
+thus
+\begin{equation}\label{estimate of norm of vector measure}
+    \|G(A)\|_{F^*}=\sup_{\|v\|\leq 1}|G(A)(v)|\leq \|\Phi\|\mu(A)^{1/q}.
+\end{equation}
+Now we want to show that $G:\F\rightarrow F^*$ is indeed a vector measure. Its countable additivity can be 
+shown as follow: given mutually disjoint measurable sets $\{A_j\}_{j\geq 1}$, consider $A=\coprod_{j=1}^\infty A_j$,
+by linearity we have 
+\begin{equation*}
+    G(A)-\sum_{j=1}^n G(A_j)=G\left(\bigcup_{j>n}A_j\right),
+\end{equation*}
+By \ref{estimate of norm of vector measure}, we have:
+\begin{equation*}
+    \|G(A)-\sum_{j=1}^n G(A_j)\|\leq \|\Phi\|\mu\left(\bigcup_{j>n}A_j\right)^{1/q}.
+\end{equation*}
+As $\mu$ is finite, we can see $\mu\left(\bigcup_{j>n}A_j\right)\rightarrow 0$ as $n\rightarrow 0$, so $G(A)=\sum_{j=1}^\infty G(A_j)$.
+The rest of properties of vector measure are easy to check.
+Now we claim that:
+\begin{equation*}
+    |G|(A)\leq \|\Phi\|\mu(A)^{1/q}
+\end{equation*}
+(\textcolor{red}{skip proof of claim}). Therefore, with the claim, we have $|G|(X)<\infty$ and moreover, as 
+for $\mu(A)=0$, $|G|(A)=0$, we have $|G|\ll \mu$. So now as $F^*$ has RNP, we can find $g\in L^1(X;F^*)$ s.t.
+\begin{equation*}
+    G(A)=\int_A gd\mu,\quad \forall A\in \F.
+\end{equation*}
+Therefore, 
+\begin{equation*}
+    \Phi(\1_A v)= G(A)(v)=\left(\int_A gd\mu\right)(v)=\int_A g(x)(v)d\mu(x)=\int_X g(x)(\1_A v)d\mu(x).
+\end{equation*}
+Then by linearity, given any simple function $s=\sum_{i=1}^m \1_{A_i}(x)v_i$, we will have
+\begin{equation*}
+    \Phi(s)=\int_X g(x)(s(x))d\mu(x).
+\end{equation*}
+However, in order to extend to arbitary $f\in L^q(X;F)$, we have to show that $g\in L^p(X;F^*)$, while RNP only 
+gives $g\in L^1(X;F^*)$. So what remained to be shown is that $g\in L^p(X;F^*)$.
+
+To show this, we claim that $\|g\|_p\leq \|\Phi\|$.
+Consider $D_n=\{x: \|g(x)\|\leq n\}$ and set $g_n:=\1_{D_n}g$. As $\|g_n(x)\|\leq n$ and 
+$\mu(X)<\infty$, we can see that $g_n\in L^p(X;F^*)$. Take any $F$-valued simple function $s$, we have
+\begin{equation*}
+    \Phi_J^p (g_n)(s)=\int_X g_n(x)(s(x))d\mu(x)=\int_X g(x)(\1_{D_n}(x)s(x))d\mu(x)=\Phi(\1_{D_n}s)
+\end{equation*}
+As both $\Phi_J^p (g_n)$ and $\Phi(\1_{D_n}\cdot)$ are continuous linear functional on $L^q(X;F)$, and 
+simple functions are dense in $L^q(X;F)$, we can extend this to general $f\in L^q(X;F)$:
+\begin{equation*}
+   \Phi_J^p (g_n)(f) =\Phi(\1_{D_n}f), \quad \forall f\in L^q(X;F).
+\end{equation*}
+Recall that $\Phi_J^p (g_n)$ is an isometry as we've proved before, we have:
+\begin{equation*}
+    \|g_n\|_p =\|\Phi_J^p (g_n)\|=\sup_{\|f\|_q\leq 1}|\Phi(\1_{D_n}f)|\leq \sup_{\|f\|_q\leq 1} 
+    \|\Phi\|\|\1_{D_n} f\|_q\leq \|\Phi\|,\quad \forall n.
+\end{equation*}
+Then for $p<\infty$, note that $\|g_n(x)\|^p = \1_{D_n}(x)\|g(x)\|^p \uparrow \|g(x)\|^p$, by Monotone
+convergence theorem, we have 
+\begin{equation*}
+   \|g\|_p^p= \int_X \|g(x)\|^p d\mu(x)=\lim_{n\rightarrow \infty}\int_X \|g_n(x)\|^p d\mu(x)=
+   \lim_{n\rightarrow \infty} \|g_n\|_p^p\leq \|\Phi\|^p.
+\end{equation*}
+Therefore $g\in L^p(X;F^*)$. For $p=\infty$, as $\|g_n\|_\infty\leq \|\Phi\|$ for all $n$, then
+$\|g(x)\|\leq \|\Phi\|$ a.e. on $D_n$ for all $n$. As $D_n\uparrow X$ a.e., so $\|g\|_\infty\leq \|\Phi\|$,
+thus $g\in L^\infty(X;F^*)$. (\textcolor{red}{missing})
+
+Now for $\mu$ is $\sigma$-finite, assume $X=\bigcup_{n=1}^\infty X_n$ s.t. $X_n\subset X_{n+1}$ and $\mu(X_n)<\infty$
+for all $n$. As $F^*$ has RNP w.r.t $\mu$, it has RNP w.r.t $\mu|_{X_n}$ for all $n$. Now given $\Phi\in (L^q(X;F))^*$,
+consider for each $X_n$, we define $\Phi_n\in (L^q(X_n;F))^*$ as follow: for $f\in L^q(X_n;F)$,
+\begin{equation*}
+    \Phi_n(f):= \Phi(\tilde{f})
+\end{equation*}
+where
+\begin{equation*}
+    \tilde{f}(x)=\begin{cases}
+        f(x), & x\in X_n\\
+        0, & x\in X\backslash X_n.
+    \end{cases}
+\end{equation*}
+It's easy to see that $\|\Phi_n\|\leq \|\Phi\|$ and by finite measure case we've just proved, for all $n$, 
+there exists unique $g_n\in L^p(X_n;F^*)$ s.t. 
+\begin{equation*}
+    \Phi_n(f)=\Phi_J^p(g_n)(f)=\int_{X_n}g_n(x)(f(x))d\mu(x),
+\end{equation*}
+and also $\|g_n\|_{L^p(X_n)}=\|\Phi_n\|\leq \|\Phi\|$. For $m\geq n$, one can check that $g_m|_{X_n}=g_n$ a.e. using
+the uniqueness property in finite measure case. Then we define $g:X\rightarrow F^*$ by setting $g=g_n$ on 
+$X_n\backslash X_{n-1}$ (with $X_0=\emptyset$). For $p<\infty$, note $g|_{X_n}=g_n$ a.e. and 
+$\|g_n\|_{L^p(X_n)}\leq \|\Phi\|$,
+by Monotone convergence theorem:
+\begin{equation*}
+    \|g\|^p_{L^p(X)}=\lim_{n\rightarrow\infty}\int_{X_n}\|g(x)\|^p d\mu(x)=\lim_{n\rightarrow\infty}\|g_n\|^p_{L^p(X_n)}\leq \|\Phi\|^p.
+\end{equation*}
+For $p=\infty$, one can also get $\|g\|_\infty\leq \|\Phi\|$. Therefore $g\in L^p(X;F^*)$. As $q<\infty$, 
+for all $f\in L^q(X;F)$, we have $\1_{X_n}f\rightarrow f$ in $L^q(X;F)$. Therefore:
+\begin{equation*}
+    \Phi(f)=\lim_{n\rightarrow\infty} \Phi(\1_{X_n}f)=\lim_{n\rightarrow\infty} \int_{X_n} g(x)(f(x))d\mu(x)
+    =\int_X g(x)(f(x))d\mu(x).
+\end{equation*}
+where the last equality can be shown as follow: as
+\begin{equation*}
+    \left|\int_X g(x)(f(x))d\mu(x)-\int_{X_n} g(x)(f(x))d\mu(x)\right|=\left|\int_{X} g(x)((1-\1_{X_n})f(x))d\mu(x)\right| 
+    \leq \|g\|_p \|\1_{X\backslash X_n} f\|_q.
+\end{equation*}
+As $\1_{X\backslash X_n}|f|^p\rightarrow 0$ pointwisely and $|f|^q\in L^1$ with $0\leq \1_{X\backslash X_n}|f|^p \leq |f|^q$,
+so by Dominant convergence theorem, $\|\1_{X\backslash X_n} f\|_q \rightarrow 0$, which gives us the last equality.
 
 
 
 
-
+\end{proof}
+This completes the proof.
+\end{proof}
 
 
 

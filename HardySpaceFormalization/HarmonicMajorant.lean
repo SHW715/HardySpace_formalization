@@ -1,4 +1,4 @@
-import HardySpaceFormalization.Subharmonic
+import HardySpaceFormalization.Subharmonic_complex
 import HardySpaceFormalization.HarmonicHarnack
 import HardySpaceFormalization.withBotIntegral
 import Mathlib.Analysis.Complex.Poisson
@@ -182,15 +182,47 @@ theorem ae_ne_bot_and_circleIntegrable_unbotD_of_subharmonicOn {v : ℂ → With
     (hr : 0 < r ∧ r < 1) :
     (∀ᵐ θ : ℝ ∂angularMeasure, v (r * exp (I * θ)) ≠ ⊥) ∧
       CircleIntegrable (fun ζ => (v ζ).unbotD 0) 0 r := by
-  sorry
-
-/-- The Poisson modification of a subharmonic function is subharmonic on the
-unit disc. -/
-theorem subharmonicOn_poissonModification {v : ℂ → WithBot ℝ} {r : ℝ}
-    (hv : SubharmonicOn v (ball 0 1)) (hv_ne : ∃ z ∈ ball (0 : ℂ) 1, v z ≠ ⊥)
-    (hr : 0 < r ∧ r < 1) :
-    SubharmonicOn (poissonModification v r) (ball 0 1) := by
-  sorry
+  -- Step 1: `v` is finite somewhere in `ball 0 r`. Otherwise the set `A` where `v` is locally `⊥`
+  -- is nonempty, open and relatively closed in the disc, hence the whole disc.
+  obtain ⟨w, hw, hvw⟩ : ∃ w ∈ ball (0 : ℂ) r, v w ≠ ⊥ := by
+    by_contra hcon
+    push Not at hcon
+    set A : Set ℂ := {z | ∀ᶠ y in 𝓝 z, v y = ⊥} with hA
+    have hA_open : IsOpen A := isOpen_setOfPred_eventually_nhds
+    have hA0 : (0 : ℂ) ∈ A := eventually_of_mem (ball_mem_nhds 0 hr.1) hcon
+    have hA_closed : closure A ∩ ball 0 1 ⊆ A := by
+      rintro z₁ ⟨hz₁A, hz₁⟩
+      obtain ⟨ε, hε, hεsub⟩ := Metric.isOpen_iff.mp isOpen_ball z₁ hz₁
+      obtain ⟨w, hwA, hwz⟩ := Metric.mem_closure_iff.mp hz₁A (ε / 2) (half_pos hε)
+      by_cases hwz₁ : w = z₁
+      · rw [← hwz₁]; exact hwA
+      -- The circle centred at `z₁` through `w` meets the open set where `v = ⊥` near `w`.
+      have hR' : 0 < dist w z₁ := dist_pos.2 hwz₁
+      have hclosed : closedBall z₁ (dist w z₁) ⊆ ball 0 1 :=
+        (closedBall_subset_ball (by rw [dist_comm]; linarith)).trans hεsub
+      obtain ⟨U, hU_sub, hU_open, hwU⟩ := _root_.eventually_nhds_iff.mp hwA
+      have hpos : 0 < circleMeasure z₁ (dist w z₁) U :=
+        circleMeasure_pos_of_isOpen hR' hU_open ⟨w, hwU, mem_sphere.2 rfl⟩
+      -- So the core lemma forces `v = ⊥` on the whole open disc, a neighbourhood of `z₁`.
+      have hball : ∀ y ∈ ball z₁ (dist w z₁), v y = ⊥ := by
+        intro y hy
+        by_contra hvy
+        obtain ⟨hae, -⟩ := hv.ae_ne_bot_and_integrable_circleMeasure hclosed hy hvy
+        exact hpos.ne' (measure_mono_null (fun ζ hζ => not_not.2 (hU_sub ζ hζ)) (ae_iff.1 hae))
+      exact eventually_of_mem (ball_mem_nhds z₁ hR') hball
+    have hsub : ball (0 : ℂ) 1 ⊆ A :=
+      (convex_ball (0 : ℂ) 1).isPreconnected.subset_of_closure_inter_subset hA_open
+        ⟨0, mem_ball_self one_pos, hA0⟩ hA_closed
+    obtain ⟨z, hz, hvz⟩ := hv_ne
+    exact hvz (hsub hz).self_of_nhds
+  -- Step 2: the core lemma on the circle of radius `r`, then pull back to the angle.
+  obtain ⟨hae, hint⟩ :=
+    hv.ae_ne_bot_and_integrable_circleMeasure (closedBall_subset_ball hr.2) hw hvw
+  have hcm (θ : ℝ) : circleMap 0 r θ = (r : ℂ) * exp (I * θ) := by
+    simp [circleMap, mul_comm]
+  refine ⟨?_, hint.circleIntegrable_of_circleMeasure⟩
+  simpa only [hcm] using
+    ae_of_ae_map (μ := angularMeasure) (measurable_circleMap 0 r).aemeasurable hae
 
 /-- The Poisson modification is harmonic on the open disc of radius `r`. -/
 theorem harmonicOnNhdWithBot_poissonModification {v : ℂ → WithBot ℝ} {r : ℝ}
@@ -234,10 +266,235 @@ theorem harmonicOnNhdWithBot_poissonModification {v : ℂ → WithBot ℝ} {r : 
 /-- The Poisson modification dominates the original function pointwise on the
 disc. -/
 theorem le_poissonModification {v : ℂ → WithBot ℝ} {r : ℝ}
+    (hv : SubharmonicOn v (ball 0 1)) (hr : 0 < r ∧ r < 1) :
+    ∀ z ∈ ball 0 1, v z ≤ poissonModification v r z := by
+  intro z hz
+  by_cases h1 : r ≤ ‖z‖
+  · exact (ite_eq_left h1 : poissonModification v r z = v z).ge
+  -- Inside the disc of radius `r` this is the Poisson-weighted circle inequality, pulled back
+  -- from the circle measure to the angle.
+  have hL : poissonModification v r z = ∫ᴮ θ, poissonKernel 0 (z / r) (exp (I * θ)) *
+      v (r * exp (I * θ)) ∂angularMeasure := ite_eq_right h1
+  have hzr : z ∈ ball (0 : ℂ) r := mem_ball_zero_iff.2 (not_le.1 h1)
+  have hcm (θ : ℝ) : circleMap 0 r θ = (r : ℂ) * exp (I * θ) := by
+    simp [circleMap, mul_comm]
+  rw [hL]
+  refine (hv.le_circleAverageWithBot_poissonKernel_mul (closedBall_subset_ball hr.2) hzr).trans
+    ((withBotIntegral_map_le (measurable_circleMap 0 r).aemeasurable _).trans_eq
+      (congrArg (withBotIntegral angularMeasure) (funext fun θ => ?_)))
+  simp only [Function.comp_apply, hcm, poissonKernel_zero_div_eq hr.1]
+
+/-- If `h ≤ g` on the circle of radius `r` for a continuous real `g`, then the Poisson integral of
+`h` over that circle is at most the Poisson integral of `g`. -/
+private lemma withBotIntegral_poissonKernel_mul_le_circleAverage {h : ℂ → WithBot ℝ} {g : ℂ → ℝ}
+    {r : ℝ} {z : ℂ} (hr : 0 < r) (hg : ContinuousOn g (sphere 0 r))
+    (hle : ∀ ζ ∈ sphere (0 : ℂ) r, h ζ ≤ g ζ) (hz : z ∈ ball (0 : ℂ) r) :
+    ∫ᴮ θ, poissonKernel 0 (z / r) (exp (I * θ)) * h (r * exp (I * θ)) ∂angularMeasure ≤
+      circleAverage (fun ζ => poissonKernel 0 z ζ * g ζ) 0 r := by
+  have hcm (θ : ℝ) : circleMap 0 r θ = (r : ℂ) * exp (I * θ) := by
+    simp [circleMap, mul_comm]
+  have hmem (θ : ℝ) : (r : ℂ) * exp (I * θ) ∈ sphere (0 : ℂ) r := by
+    rw [← hcm]
+    exact circleMap_mem_sphere 0 hr.le θ
+  -- The Poisson integral of `g` in angular form.
+  have hG : CircleIntegrable (fun ζ => poissonKernel 0 z ζ * g ζ) 0 r :=
+    ((continuousOn_poissonKernel_right_of_mem_ball hz).mul hg).circleIntegrable hr.le
+  have hIco : IntegrableOn (fun θ : ℝ => poissonKernel 0 z (circleMap 0 r θ) *
+      g (circleMap 0 r θ)) (Ico 0 (2 * π)) volume := by
+    rw [← intervalIntegrable_iff_integrableOn_Ico_of_le (by positivity)]
+    exact hG
+  have hint : Integrable (fun θ : ℝ => poissonKernel 0 (z / r) (exp (I * θ)) *
+      g (r * exp (I * θ))) angularMeasure := by
+    unfold angularMeasure
+    simpa only [hcm, ← poissonKernel_zero_div_eq hr] using
+      hIco.smul_measure ENNReal.ofReal_ne_top
+  have hformula : ∫ θ, poissonKernel 0 (z / r) (exp (I * θ)) * g (r * exp (I * θ))
+      ∂angularMeasure = circleAverage (fun ζ => poissonKernel 0 z ζ * g ζ) 0 r := by
+    rw [circleAverage_eq_integral_circleMeasure hG,
+      integral_circleMeasure_eq_integral_angularMeasure hG.aestronglyMeasurable_circleMeasure]
+    simp only [hcm, ← poissonKernel_zero_div_eq hr]
+  -- Compare the integrands pointwise, using positivity of the kernel.
+  have hpos (θ : ℝ) : 0 < poissonKernel 0 (z / r) (exp (I * θ)) := by
+    rw [poissonKernel_zero_div_eq hr]
+    have hz' : ‖z‖ < r := mem_ball_zero_iff.1 hz
+    refine lt_of_lt_of_le ?_ (le_poissonKernel_of_mem_ball hz (hmem θ))
+    rw [sub_zero]
+    exact div_pos (by linarith) (by linarith [norm_nonneg z])
+  have hmono : ∫ᴮ θ, poissonKernel 0 (z / r) (exp (I * θ)) * h (r * exp (I * θ))
+      ∂angularMeasure ≤ ∫ᴮ θ, ((poissonKernel 0 (z / r) (exp (I * θ)) *
+        g (r * exp (I * θ)) : ℝ) : WithBot ℝ) ∂angularMeasure := by
+    refine withBotIntegral_mono (Eventually.of_forall fun θ => ?_) (by simpa using hint)
+    rw [WithBot.coe_mul]
+    exact WithBot.const_mul_le_const_mul_of_pos (hpos θ) (hle _ (hmem θ))
+  have hcoe := withBotIntegral_coe (fun θ : ℝ => poissonKernel 0 (z / r) (exp (I * θ)) *
+    g (r * exp (I * θ))) univ angularMeasure hint.integrableOn
+  rw [Measure.restrict_univ, hformula] at hcoe
+  exact hmono.trans_eq hcoe
+
+/-- The Poisson modification is upper semicontinuous on the unit disc (Garnett, proof of I.6.5).
+The only nontrivial points are those of the circle `‖z₀‖ = r`.
+
+Deviation from Garnett: there he estimates `v_r` near `z₀` directly from the approximate-identity
+property of the Poisson kernel. Here that estimate is taken from the Dirichlet problem instead:
+for continuous `g n ≥ v` on the circle, `v_r ≤ P[g n]` inside, and `P[g n]` extends continuously
+to the circle with boundary values `g n`, so `limsup v_r ≤ g n z₀`, which tends to `v z₀`. The
+approximate-identity estimate is the one inside
+`poissonIntegral_continuousOn_closedBall_eq_boundary`, and the approximation `g n ↓ v` is the one
+Garnett uses next. -/
+theorem upperSemicontinuousOn_poissonModification {v : ℂ → WithBot ℝ} {r : ℝ}
     (hv : SubharmonicOn v (ball 0 1)) (hv_ne : ∃ z ∈ ball (0 : ℂ) 1, v z ≠ ⊥)
     (hr : 0 < r ∧ r < 1) :
-    ∀ z ∈ ball 0 1, v z ≤ poissonModification v r z := by
-  sorry
+    UpperSemicontinuousOn (poissonModification v r) (ball 0 1) := by
+  obtain ⟨w, hw_harm, hw_eq⟩ := harmonicOnNhdWithBot_poissonModification hv hv_ne hr
+  have hout : ∀ z : ℂ, r ≤ ‖z‖ → poissonModification v r z = v z := fun z hz => ite_eq_left hz
+  intro z₀ hz₀ a ha
+  obtain ⟨b, rfl⟩ := WithBot.ne_bot_iff_exists.1 (ne_bot_of_gt ha)
+  rcases lt_or_ge ‖z₀‖ r with h | h
+  · -- Inside the disc of radius `r`, `v_r = w` near `z₀` and `w` is continuous.
+    have hz₀r : z₀ ∈ ball (0 : ℂ) r := mem_ball_zero_iff.2 h
+    rw [hw_eq z₀ hz₀r] at ha
+    have hcont : ContinuousAt w z₀ :=
+      hw_harm.continuousOn.continuousAt (isOpen_ball.mem_nhds hz₀r)
+    refine eventually_nhdsWithin_of_eventually_nhds ?_
+    filter_upwards [isOpen_ball.mem_nhds hz₀r,
+      hcont.eventually (gt_mem_nhds (WithBot.coe_lt_coe.1 ha))] with z hz hwz
+    rw [hw_eq z hz]
+    exact WithBot.coe_lt_coe.2 hwz
+  rw [hout z₀ h] at ha
+  have hv_ev : ∀ᶠ z in 𝓝[ball 0 1] z₀, v z < b := hv.1 z₀ hz₀ b ha
+  rcases h.lt_or_eq with h | h
+  · -- Outside the closed disc of radius `r`, `v_r = v` near `z₀`.
+    have hU : IsOpen {z : ℂ | r < ‖z‖} := isOpen_lt continuous_const continuous_norm
+    filter_upwards [hv_ev, eventually_nhdsWithin_of_eventually_nhds (hU.mem_nhds h)]
+      with z hz hz'
+    rw [hout z (le_of_lt hz')]
+    exact hz
+  -- On the circle: `v_r ≤ P[g n]` inside for continuous majorants `g n ↓ v`, and `P[g n]`
+  -- extends continuously to the circle with boundary values `g n`.
+  have hz₀s : z₀ ∈ sphere (0 : ℂ) r := mem_sphere_zero_iff_norm.2 h.symm
+  have hsph : sphere (0 : ℂ) r ⊆ ball 0 1 := fun ζ hζ =>
+    mem_ball_zero_iff.2 (by rw [mem_sphere_zero_iff_norm.1 hζ]; exact hr.2)
+  obtain ⟨g, hg_cont, -, hg_le, hg_lim⟩ :=
+    (hv.1.mono hsph).exists_antitone_continuous_seq (isCompact_sphere 0 r)
+  obtain ⟨n, hn⟩ := hg_lim z₀ hz₀s b ha
+  obtain ⟨H, hHcont, -, hPoisson, hboundary⟩ :=
+    poissonIntegral_continuousOn_closedBall_eq_boundary (c := 0) (R := r)
+      (hg_cont n).continuousOn
+  have hH_ev : ∀ᶠ z in 𝓝[closedBall 0 r] z₀, H z < b :=
+    (hHcont z₀ (sphere_subset_closedBall hz₀s)).eventually
+      (gt_mem_nhds (by rw [hboundary z₀ hz₀s]; exact hn))
+  have hle : ∀ z ∈ ball (0 : ℂ) r, poissonModification v r z ≤ H z := by
+    intro z hz
+    have hL : poissonModification v r z = ∫ᴮ θ, poissonKernel 0 (z / r) (exp (I * θ)) *
+        v (r * exp (I * θ)) ∂angularMeasure := ite_eq_right (not_le.2 (mem_ball_zero_iff.1 hz))
+    rw [hL, hPoisson z hz, poissonIntegral_circleMeasure_withDensityᵥ_eq_circleAverage hr.1.le hz
+      (hg_cont n).continuousOn]
+    simp only [smul_eq_mul]
+    exact withBotIntegral_poissonKernel_mul_le_circleAverage hr.1 (hg_cont n).continuousOn
+      (fun ζ hζ => hg_le n ζ hζ) hz
+  filter_upwards [hv_ev,
+    eventually_nhdsWithin_of_eventually_nhds (eventually_nhdsWithin_iff.1 hH_ev)] with z hvz hHz
+  by_cases hzr : r ≤ ‖z‖
+  · rw [hout z hzr]
+    exact hvz
+  · have hz : z ∈ ball (0 : ℂ) r := mem_ball_zero_iff.2 (not_le.1 hzr)
+    exact (hle z hz).trans_lt (WithBot.coe_lt_coe.2 (hHz (ball_subset_closedBall hz)))
+
+/-- The Poisson modification has the local sub-mean property on the unit disc (Garnett, proof of
+I.6.5): it is harmonic on `‖z‖ < r`, and for `r ≤ ‖x‖` the inequality `v ≤ v_r` gives
+`v_r x = v x ≤ ⨍ v ≤ ⨍ v_r` on small balls. -/
+theorem hasLocalSubMeanOn_poissonModification {v : ℂ → WithBot ℝ} {r : ℝ}
+    (hv : SubharmonicOn v (ball 0 1)) (hv_ne : ∃ z ∈ ball (0 : ℂ) 1, v z ≠ ⊥)
+    (hr : 0 < r ∧ r < 1) :
+    HasLocalSubMeanOn (poissonModification v r) (ball 0 1) := by
+  obtain ⟨w, hw_harm, hw_eq⟩ := harmonicOnNhdWithBot_poissonModification hv hv_ne hr
+  have hout : ∀ z : ℂ, r ≤ ‖z‖ → poissonModification v r z = v z := fun z hz => ite_eq_left hz
+  have hle : ∀ z, v z ≤ poissonModification v r z := by
+    intro z
+    by_cases hz : r ≤ ‖z‖
+    · exact (hout z hz).ge
+    · exact le_poissonModification hv hr z (mem_ball_zero_iff.2 ((not_le.1 hz).trans hr.2))
+  intro x hx
+  by_cases hxr : ‖x‖ < r
+  · -- Inside the disc of radius `r`, `v_r` is harmonic near `x`.
+    have hxr' : x ∈ ball (0 : ℂ) r := mem_ball_zero_iff.2 hxr
+    obtain ⟨ρ, hρ, hρmean⟩ := exists_le_ballAverageWithBot_of_harmonicAtWithBot_complex
+      ⟨w, hw_harm x hxr', Filter.eventuallyEq_of_mem (isOpen_ball.mem_nhds hxr') hw_eq⟩
+    obtain ⟨ε, hε, hεsub⟩ := Metric.isOpen_iff.mp isOpen_ball x hx
+    exact ⟨min ρ ε, lt_min hρ hε, (ball_subset_ball (min_le_right _ _)).trans hεsub,
+      fun s hs => hρmean s ⟨hs.1, hs.2.trans_le (min_le_left _ _)⟩⟩
+  -- Otherwise `v_r x = v x ≤ ⨍ v ≤ ⨍ v_r`.
+  obtain ⟨ρ, hρ, hρsub, hρmean⟩ := hv.hasLocalSubMeanOn_complex isOpen_ball x hx
+  refine ⟨ρ, hρ, hρsub, fun s hs => ?_⟩
+  rw [hout x (not_lt.1 hxr)]
+  have hvs := hρmean s hs
+  by_cases hvx : v x = ⊥
+  · rw [hvx]
+    exact bot_le
+  refine hvs.trans (ballAverageWithBot_mono hle ?_)
+  -- It remains to integrate the real representative of `v_r` over the ball: it lies between that
+  -- of `v` (integrable, since `⨍ v ≠ ⊥`) and an upper bound of `v_r` on the closed ball.
+  have hV_pos : 0 < (volume (ball x s)).toReal :=
+    ENNReal.toReal_pos (measure_ball_pos volume x hs.1).ne' measure_ball_lt_top.ne
+  have hcond : (volume.restrict (ball x s)) {y | v y = ⊥} = 0 ∧
+      Integrable ((WithBot.unbotD 0) ∘ v) (volume.restrict (ball x s)) := by
+    by_contra hnot
+    have hint_bot : (∫ᴮ y in ball x s, v y) = (⊥ : WithBot ℝ) := by
+      simp [withBotIntegral, hnot]
+    have hcoeff_ne : ((((volume (ball x s)).toReal)⁻¹ : ℝ) : WithBot ℝ) ≠ 0 := by
+      exact_mod_cast (inv_pos.mpr hV_pos).ne'
+    have havg_bot : ballAverageWithBot v x s = (⊥ : WithBot ℝ) := by
+      unfold ballAverageWithBot
+      rw [hint_bot]
+      exact WithBot.mul_bot hcoeff_ne
+    exact hvx (le_bot_iff.mp (havg_bot ▸ hvs))
+  have hne : ∀ᵐ y ∂volume.restrict (ball x s), v y ≠ ⊥ :=
+    ae_iff.2 (by simpa only [ne_eq, not_not] using hcond.1)
+  have hfin : IsFiniteMeasure (volume.restrict (ball x s)) :=
+    ⟨by rw [Measure.restrict_apply_univ]; exact measure_ball_lt_top⟩
+  obtain ⟨M, hM⟩ := ((upperSemicontinuousOn_poissonModification hv hv_ne hr).mono
+    ((closedBall_subset_ball hs.2).trans hρsub)).bddAbove_of_isCompact (isCompact_closedBall x s)
+  have hunbot : ∀ {a b : WithBot ℝ}, a ≠ ⊥ → a ≤ b → a.unbotD 0 ≤ b.unbotD 0 := by
+    intro a b ha hab
+    obtain ⟨p, rfl⟩ := WithBot.ne_bot_iff_exists.1 ha
+    obtain ⟨q, rfl⟩ := WithBot.ne_bot_iff_exists.1 (ne_bot_of_le_ne_bot ha hab)
+    simpa using hab
+  -- Measurability: `v_r` is `w` on `‖y‖ < r` and `v` on `r ≤ ‖y‖`.
+  have hS : MeasurableSet {y : ℂ | r ≤ ‖y‖} :=
+    measurableSet_le measurable_const continuous_norm.measurable
+  have hGeq : ∀ y, (poissonModification v r y).unbotD 0 =
+      {y : ℂ | r ≤ ‖y‖}.piecewise (fun y => (v y).unbotD 0) w y := by
+    intro y
+    by_cases hy : r ≤ ‖y‖
+    · rw [hout y hy, Set.piecewise_eq_of_mem _ _ _ hy]
+    · rw [hw_eq y (mem_ball_zero_iff.2 (not_le.1 hy)), Set.piecewise_eq_of_notMem _ _ _ hy,
+        WithBot.unbotD_coe]
+  have hmeas : AEStronglyMeasurable (fun y => (poissonModification v r y).unbotD 0)
+      (volume.restrict (ball x s)) := by
+    refine (AEStronglyMeasurable.piecewise hS.nullMeasurableSet
+      hcond.2.aestronglyMeasurable.restrict ?_).congr (ae_of_all _ fun y => (hGeq y).symm)
+    rw [Measure.restrict_restrict hS.compl]
+    refine (hw_harm.continuousOn.aestronglyMeasurable measurableSet_ball).mono_set ?_
+    intro y hy
+    exact mem_ball_zero_iff.2 (not_le.1 hy.1)
+  refine Integrable.mono' (hcond.2.norm.add (integrable_const (max (M.unbotD 0) 0))) hmeas ?_
+  filter_upwards [hne, ae_restrict_mem measurableSet_ball] with y hy hyB
+  have h1 := hunbot hy (hle y)
+  have h2 : (poissonModification v r y).unbotD 0 ≤ M.unbotD 0 :=
+    hunbot (ne_bot_of_le_ne_bot hy (hle y)) (hM (mem_image_of_mem _ (ball_subset_closedBall hyB)))
+  simp only [Pi.add_apply, Function.comp_apply, Real.norm_eq_abs]
+  refine abs_le.2 ⟨?_, ?_⟩ <;>
+    linarith [neg_abs_le ((v y).unbotD 0), abs_nonneg ((v y).unbotD 0),
+      le_max_left (M.unbotD 0) 0, le_max_right (M.unbotD 0) 0]
+
+/-- The Poisson modification of a subharmonic function is subharmonic on the
+unit disc: upper semicontinuity and the local sub-mean property, then Garnett I.6.3. -/
+theorem subharmonicOn_poissonModification {v : ℂ → WithBot ℝ} {r : ℝ}
+    (hv : SubharmonicOn v (ball 0 1)) (hv_ne : ∃ z ∈ ball (0 : ℂ) 1, v z ≠ ⊥)
+    (hr : 0 < r ∧ r < 1) :
+    SubharmonicOn (poissonModification v r) (ball 0 1) :=
+  SubharmonicOn.of_hasLocalSubMeanOn_complex (upperSemicontinuousOn_poissonModification hv hv_ne hr)
+    (hasLocalSubMeanOn_poissonModification hv hv_ne hr)
 
 /-- If `h ≤ U` on the circle of radius `r` and `U` is harmonic on the closed disc, then the Poisson
 integral of `h` over that circle is at most `U` inside: `P[h] ≤ P[U] = U`. -/
@@ -302,7 +559,7 @@ theorem poissonModification_mono {v : ℂ → WithBot ℝ}
   · -- Outside the smaller disc, `v_{r₁} = v ≤ v_{r₂}`.
     have hL : poissonModification v r₁ z = v z := ite_eq_left h1
     rw [hL]
-    exact le_poissonModification hv hv_ne hr₂' z hz
+    exact le_poissonModification hv hr₂' z hz
   · -- Inside it, `v ≤ v_{r₂}` on the circle of radius `r₁` and `v_{r₂}` is harmonic there.
     obtain ⟨w, hw, hw_eq⟩ := harmonicOnNhdWithBot_poissonModification hv hv_ne hr₂'
     have hL : poissonModification v r₁ z = ∫ᴮ θ, poissonKernel 0 (z / r₁) (exp (I * θ)) *
@@ -312,7 +569,7 @@ theorem poissonModification_mono {v : ℂ → WithBot ℝ}
     refine withBotIntegral_poissonKernel_mul_le hr₁ (hw.mono (closedBall_subset_ball hlt))
       (fun ζ hζ => ?_) (mem_ball_zero_iff.2 hz₁)
     have hζ' : ‖ζ‖ = r₁ := mem_sphere_zero_iff_norm.1 hζ
-    exact (le_poissonModification hv hv_ne hr₂' ζ
+    exact (le_poissonModification hv hr₂' ζ
       (mem_ball_zero_iff.2 (by linarith))).trans_eq
       (hw_eq ζ (mem_ball_zero_iff.2 (by linarith)))
 
@@ -447,7 +704,7 @@ private theorem exists_isHarmonicMajorant_tendsto_poissonModification_of_le
     set ρ := (‖z‖ + 1) / 2 with hρ_def
     have hzρ : ‖z‖ < ρ := by linarith
     have hρ : ρ ∈ Ioo (0 : ℝ) 1 := ⟨by linarith [norm_nonneg z], by linarith⟩
-    have h := le_poissonModification hv hv_ne hρ z hz
+    have h := le_poissonModification hv hρ z hz
     rw [hF_eq ρ hρ z (mem_ball_zero_iff.2 hzρ)] at h
     refine h.trans (WithBot.coe_le_coe.2 (ge_of_tendsto (hu_tendsto z hz) ?_))
     filter_upwards [Ioo_mem_nhdsLT hρ.2] with r hr
