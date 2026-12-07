@@ -1,0 +1,558 @@
+\documentclass[aspectratio=169]{beamer}
+
+\usetheme{Madrid}
+\usecolortheme{seahorse}
+
+\usepackage{amsmath, amsthm, amssymb}
+\usepackage{mathtools}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{listings}
+
+\lstdefinelanguage{Lean4}{
+  keywords={def,noncomputable,if,then,else,have,fun,let,match,where,by,
+    theorem,lemma,structure,class,instance,namespace,end,open,import,
+    section,variable},
+  keywordstyle=\color{blue!70!black}\bfseries,
+  sensitive=true,
+  comment=[l]{--},
+  morecomment=[s]{/-}{-/},
+  commentstyle=\color{gray}\itshape,
+  stringstyle=\color{red!60!black},
+  literate=
+    {ℂ}{{\ensuremath{\mathbb{C}}}}1
+    {ℝ}{{\ensuremath{\mathbb{R}}}}1
+    {θ}{{\ensuremath{\theta}}}1
+    {π}{{\ensuremath{\pi}}}1
+    {→}{{\ensuremath{\to}}}1
+    {↦}{{\ensuremath{\mapsto}}}1
+    {∧}{{\ensuremath{\land}}}1
+    {∀}{{\ensuremath{\forall}}}1
+    {∉}{{\ensuremath{\notin}}}1
+    {⨆}{{\ensuremath{\bigsqcup}}}1
+    {≥}{{\ensuremath{\ge}}}1
+    {≤}{{\ensuremath{\le}}}1
+    {∞}{{\ensuremath{\infty}}}1
+    {•}{{\ensuremath{\mathbin{\bullet}}}}1
+    {‖}{{\ensuremath{\|}}}1
+    {⁻¹}{{\ensuremath{^{-1}}}}1
+    {∫}{{\ensuremath{\int}}}1
+    {∈}{{\ensuremath{\in}}}1
+    {⊆}{{\ensuremath{\subseteq}}}1
+    {≠}{{\ensuremath{\neq}}}1
+    {⊥}{{\ensuremath{\bot}}}1
+    {α}{{\ensuremath{\alpha}}}1
+    {μ}{{\ensuremath{\mu}}}1
+    {∂}{{\ensuremath{\partial}}}1
+    {∘}{{\ensuremath{\circ}}}1
+}
+
+\lstdefinestyle{leancode}{
+  language=Lean4,
+  basicstyle=\ttfamily\small,
+  columns=flexible,
+  keepspaces=true,
+  showstringspaces=false,
+  breaklines=true,
+  frame=single,
+  rulecolor=\color{black!20},
+  backgroundcolor=\color{black!2}
+}
+
+% Custom commands
+\newcommand{\Hp}{H^p}
+\newcommand{\D}{\mathbb{D}}
+\newcommand{\T}{\mathbb{T}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\HH}{\mathbb{H}}
+\newcommand{\im}{\text{Im}}
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+
+\newtheorem{remark}{Remark}
+\newcommand{\F}{\mathfrak{F}}
+
+\title{Formalization of Hardy Spaces}
+\author{Shuhan Wang}
+\date{\today}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Outline}
+  \tableofcontents
+\end{frame}
+
+
+
+\section{Hardy Space}
+\begin{frame}{Introduction: Hardy space}
+The main object of this project is \textbf{Hardy space}, which is a subspace of the space $\mathcal{O}(U)$
+of analytic functions
+on `certain domain' $U\subset \mathbb{C}$ which are defined by `certain growth conditions'. 
+
+Roughly speaking, 
+`certain growth condition' means that the boundary growth is controlled in an averaged $L^p$ sense.
+
+We usually consider
+$U$ to be unit disc $\D:=\{z\in\C: |z|<1\}$ or upper half plane $\HH:=\{z\in\C: \im z>0\}$.
+\end{frame}
+
+\begin{frame}{Hardy space over unit disc}
+\begin{definition}
+Let $0<p<\infty$. We define the \textbf{Hardy space over unit disc $\D$} as:
+\begin{equation*}
+  H^p(\D):=\left\{ f\in \mathcal{O}(\D):\| f\|_{H^p}^p := \sup_{0<r<1}\frac{1}{2\pi}\int |f(re^{i\theta})|^p d
+  \theta <\infty\right\}
+\end{equation*} 
+If $p=\infty$, we define $H^\infty(\D)$ to be the space of bounded analytic function on $\D$, i.e.
+\begin{equation*}
+  H^\infty(\D):=\{f\in \mathcal{O}(\D): \|f\|_{H^\infty}:=\sup_{z\in \D}|f(z)|<\infty\}
+\end{equation*} 
+\end{definition}
+\end{frame}
+
+\begin{frame}{Hardy space over upper half plane}
+\begin{definition}
+Let $0<p<\infty$. We define the \textbf{Hardy space over upper half plane $\HH$} as:
+\begin{equation*}
+  H^p(dt):=\left\{f\in \mathcal{O}(\HH): \|f\|_{H^p}^p:=\sup_{y>0}\int |f(x+iy)|^p dx <\infty\right\}
+\end{equation*}
+If $p=\infty$, we define $H^\infty(dt)$ to be the space of bounded analytic function on $\HH$, i.e.
+\begin{equation*}
+  H^\infty(dt):=\{f\in \mathcal{O}(\HH): \|f\|_{H^\infty}:=\sup_{z\in \HH}|f(z)|<\infty\}
+\end{equation*} 
+\end{definition}
+
+These two definitions are closely related and many results holds true on $H^p(\D)$ will be also holds
+true on $H^p(dt)$. At the moment we only focus on the formalization for $H^p(\D)$.
+\end{frame}
+
+\begin{frame}[fragile]{Setting of formalization}
+Before I discuss the formalization of Hardy space, I'd like to introduce the
+general setting of the formalization:
+\begin{itemize}
+  \item When discussing Hardy functions, instead of only considering $f:\C\rightarrow \C$,
+  we generalize it for $f:\C\rightarrow E$:
+  \begin{lstlisting}[style=leancode]
+   variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+  \end{lstlisting}
+  Here \(E\) is a complex normed space that the analytic functions take values in.
+  \item In the proof of completeness of Hardy space, we require 
+  \lstinline[style=leancode]|[CompleteSpace E]|, i.e. $E$ to be a complex
+  Banach space.
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}[fragile]
+Here's the formalization of Hardy space over $\D$:
+
+\begin{lstlisting}[style=leancode]
+def hardyNorm (f : ℂ → E) (p : ℝ≥0∞) : ℝ≥0∞ :=
+  ⨆ (r : ℝ) (_ : 0 < r ∧ r < 1),
+    eLpNormFixed (fun θ : ℝ ↦ f (r * exp (I * θ))) p
+      (ENNReal.ofReal (1 / (2 * π)) • volume.restrict (Ico 0 (2 * π)))
+
+def MemHpDisc (p : ℝ≥0∞) (f : ℂ → E) : Prop :=
+  AnalyticOn ℂ f unitDisc ∧ hardyNorm f p < ∞ ∧
+    ∀ z ∉ unitDisc, f z = 0
+
+def HpDisc (p : ℝ≥0∞) : Submodule ℂ (ℂ → E) where
+  carrier  := {f | MemHpDisc (E := E) p f}
+  add_mem' := MemHpDisc.add
+  zero_mem' := MemHpDisc.zero
+  smul_mem' := MemHpDisc.smul
+\end{lstlisting}
+Here \texttt{eLpNormFixed} is a slight fixed version of \texttt{eLpNorm},
+which raises \texttt{eLpNorm} to the power $p$ for $0<p<1$.
+\end{frame}
+
+\begin{frame}[fragile]
+The Hardy space $H^p(\D)$ is a normed space for $p\geq 1$ with the
+norm $\|\cdot\|_{H^p}$. Moreover, it is a metric space for all $0<p\leq \infty$,
+with the metric $d(f,g)=\|f-g\|_{H^p}^p$ for $0<p<1$ and the metric induced by
+the norm for $p\geq 1$:
+
+\begin{lstlisting}[style=leancode]
+instance instNorm (p : ℝ≥0∞) : Norm (HpDisc (E := E) p) where
+  norm f := (hardyNorm (E := E) f.1 p).toReal
+
+instance instDist (p : ℝ≥0∞) : Dist (HpDisc (E := E) p) where
+  dist f g := ‖-f + g‖
+
+\end{lstlisting}
+
+\end{frame}
+
+
+\begin{frame}[fragile]
+\begin{lstlisting}[style=leancode]
+instance instMetricSpace (p : ℝ≥0∞) [Fact (0 < p)] :
+    MetricSpace (HpDisc (E := E) p) where
+  dist := dist
+  dist_self := dist_self p
+  dist_comm := dist_comm p
+  dist_triangle := dist_triangle p
+  eq_of_dist_eq_zero := fun {x y} h => eq_of_dist_eq_zero p h
+
+instance instNormedAddCommGroup (p : ℝ≥0∞) [Fact (0 < p)] :
+    NormedAddCommGroup (HpDisc (E := E) p) where
+  dist_eq := fun _ _ => rfl
+
+instance instNormedSpace (p : ℝ≥0∞) [Fact (1 ≤ p)] :
+    NormedSpace ℂ (HpDisc (E := E) p) where
+  norm_smul_le c f := (norm_smul p c f).le
+\end{lstlisting}
+
+\end{frame}
+
+\begin{frame}[fragile]
+Moreover, for $0<p\leq \infty$, $H^p$ is a complete metric space:
+\begin{lstlisting}[style=leancode]
+instance instCompleteSpace
+    (p : ℝ≥0∞) [Fact (0 < p)] : CompleteSpace (HpDisc (E := E) p) where
+  complete := hpDisc_complete p
+\end{lstlisting}
+Similar as $L^p$ space, there is monotonicity for $H^p$ space as well: 
+\begin{lstlisting}[style=leancode]
+theorem HpDisc_mono {p q : ℝ≥0∞} (hp : p ≠ 0) (hpq : p ≤ q) :
+    HpDisc (E := E) q ≤ HpDisc (E := E) p 
+\end{lstlisting}
+\end{frame}
+
+
+
+
+\section{Subharmonic Functions}
+\begin{frame}{Subharmonic functions}
+Note that in the definition of Hardy space, it will be good to know the properties of function $|f|^p$
+for analytic function $f$. This function belongs to an important class of functions called 
+\textbf{subharmonic functions}:
+\pause
+\begin{definition}
+Let $\Omega$ be an open set in the plane. A \emph{subharmonic function} on $\Omega$ is a function
+$v : \Omega \to [-\infty, \infty)$ such that
+\begin{itemize}
+  \item[(a)] $v$ is \emph{upper semicontinous}, i.e. $v(z_0)\geq \lim_{z\rightarrow z_0}v(z)$ 
+  for all $z_0\in\Omega$;
+  \item[(b)] for each $z_0 \in \Omega$ there is $r(z_0) > 0$ such that the disc 
+$B(z_0, r(z_0)) = \{z : |z - z_0| < r(z_0)\}$ is contained in $\Omega$ and 
+such that for every $r < r(z_0)$,
+\begin{equation}\label{MVP of subharmonic functions}
+  v(z_0) \leq \frac{1}{\pi r^2} \iint_{B(z_0,r)} v(z)\, dx\, dy.
+\end{equation}
+\end{itemize}
+\end{definition}
+\end{frame}
+
+\begin{frame}{Example of Subharmonic functions}
+\begin{example}
+Every harmonic function is subharmonic.
+\end{example}
+\begin{example}
+Let $f(z)$ be an analytic function on a domain $\Omega\subset \mathbb{C}$, then 
+$v(z)=\log |f(z)|$ is subharmonic on $\Omega$: 
+\begin{itemize}
+  \item $v$ is upper semicontinuous;
+  \item For $z_0$ s.t. $f(z_0)=0$, condition \ref{MVP of subharmonic functions} trivially
+  satisfied;
+  \item For $z_0$ s.t. $f(z_0)\neq 0$, we can write $v(z)=\text{Re}(\log f(z))$ on some neighborhood
+  of $z_0$, which is harmonic on this neighborhood.
+\end{itemize}
+\end{example}
+\end{frame}
+
+\begin{frame}
+\begin{example}
+Let $f(z)$ be an analytic function on a domain $\Omega\subset \mathbb{C}$, then 
+$|f(z)|^p$ is subharmonic on $\Omega$ as 
+\begin{equation*}
+  |f(z)|^p=\exp(p \log |f(z)|)
+\end{equation*}
+So the condition \ref{MVP of subharmonic functions} can be proved by the fact that
+$\log |f(z)|$ is subharmonic and Jensen's inequality as $\exp$ is convex.
+\end{example}
+
+\end{frame}
+
+\begin{frame}[fragile]{Formalization of Subharmonic function}
+Instead defining subharmonicity for functions $u:\Omega\subset \C\rightarrow [-\infty,+\infty)$
+, we generalize it to functions $u:\Omega\subset E\rightarrow [-\infty,+\infty)$:
+\begin{lstlisting}[style=leancode]
+variable {E : Type*} [NormedAddCommGroup E][InnerProductSpace ℝ E] 
+[FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+\end{lstlisting}
+where $E$ is a finite-dimensional real inner product space, i.e. $\mathbb{R}^n$.
+\end{frame}
+
+
+
+
+\begin{frame}[fragile]{Well-definedness of integral in inequality \ref{MVP of subharmonic functions}}
+One may define the integral in inequality \ref{MVP of subharmonic functions} as follow:
+\begin{lstlisting}[style=leancode]
+def ballAverage (u : E → WithBot ℝ) (x : E) (r : ℝ) : WithBot ℝ :=
+  ((volume (ball x r)).toReal)⁻¹ * (∫ y in ball x r, u y)
+\end{lstlisting}
+\pause
+But this is not well-defined as $u$ takes value in \lstinline[style=leancode]{WithBot ℝ}:
+\begin{lstlisting}[style=leancode]
+failed to synthesize instance of type class
+  NormedAddCommGroup (WithBot ℝ)
+\end{lstlisting}
+So we shall at least try to define a version of integral that suits for functions takes 
+values in \lstinline[style=leancode]{WithBot ℝ}, or just avoid this definition.
+\end{frame}
+
+\begin{frame}{Subharmonic function: another definition}
+Our first solution to this issue is to avoid this definition and find an equivalent characterization
+of subharmonicity:
+\begin{theorem}[Harmonic comparison characterization]
+Let $u:\Omega\rightarrow [-\infty,\infty)$ be an upper semicontinuous function. Then $u$ is 
+subharmonic on $\Omega$ if and only if the following condition holds: If $v$ is a continuous function
+on $\overline{B(z_0,r)}\subset \Omega$ that is harmonic on $B(z_0,r)$ s.t. for all 
+$\xi\in \partial B(z_0,r)$, we have $u(\xi)\leq v(\xi)$, then 
+\begin{equation*}
+  u(z)\leq v(z),\quad z\in B(z_0,r).
+\end{equation*}
+\end{theorem}
+\end{frame}
+
+\begin{frame}[fragile]
+Using above characterization, we can define \texttt{SubharmonicOn} as follow:
+\begin{lstlisting}[style=leancode]
+def SubharmonicOn (u : E → WithBot ℝ) (s : Set E) : Prop :=
+  UpperSemicontinuousOn u s ∧ ∀ (x : E) , ∀ (r : ℝ), ∀ (h : E → ℝ),
+   closedBall x r ⊆ s → ContinuousOn h (closedBall x r) →
+   InnerProductSpace.HarmonicOnNhd h (ball x r) →
+   (∀ y ∈ sphere x r, u y ≤ h y) → ∀ y ∈ ball x r, u y ≤ h y
+\end{lstlisting}
+
+\end{frame}
+
+\begin{frame}[fragile]
+When developing theory using above definition, it is plausible in many scenarios, but there are
+still some cases that are cumbersome to use. For example, when proving:
+\begin{lstlisting}[style=leancode]
+theorem subharmonicOn_of_upperSemicontinuousOn_of_harmonicAtWithBot [Nontrivial E]
+    {u : E → WithBot ℝ} {s : Set E} (husc : UpperSemicontinuousOn u s)
+    (hu : ∀ z ∈ s, u z ≠ ⊥ → HarmonicAtWithBot u z) : SubharmonicOn u s 
+\end{lstlisting}
+which is important theorem when showing $\log |f|$ is subharmonic, the above definition is very
+cumbersome to use. But it is a very natural consequence using the original defintion:
+\begin{itemize}
+  \item For $u(z)=-\infty$, it trivially satisfies inequality \ref{MVP of subharmonic functions};
+  \item For $u(z)\neq -\infty$, use mean value property of harmonic functions.
+\end{itemize}
+So it will be nice to have the original definition in Lean as well.
+\end{frame}
+
+\begin{frame}{A short review on how mathematically define such integral}
+Let $(X,\F,\mu)$ be a measure space, for measurable function 
+$f:X\rightarrow [0,+\infty]$, we can define the Lebesgue integral $\int^{-}_x f(x) d\mu(x)$.
+
+Then consider measurable function $f:X\rightarrow [-\infty,+\infty]$, we define
+\begin{equation*}
+  \int_x f(x) d\mu(x):=\int_x^- f^+(x)d\mu(x)-\int_x^- f^-(x)d\mu(x)
+\end{equation*}
+it is well-defined either $\int_x^- f^+(x)d\mu(x)<\infty$ or 
+$\int_x^- f^-(x)d\mu(x)<\infty$. 
+\end{frame}
+
+\begin{frame}
+Now consider the specific case for `subharmonic' function, or more generally, let
+$u:X\rightarrow [-\infty,\infty)$ be an upper-semicontinuous function. Then we have:
+\begin{lemma}
+If $u:X\rightarrow [-\infty,\infty)$ is upper-semicontinuous, then $u$ is bounded
+above on each compact subset $K\subset X$.
+\end{lemma}
+Recall the integral in \ref{MVP of subharmonic functions} is in the form 
+$\int_{B(z_0,r)}u(z) d\mu(z)$, by above lemma, on $\overline{B}(z_0,r)$,
+\begin{equation*}
+  u\leq M,\quad u^+=\max(u,0)\leq \max(M,0)
+\end{equation*}
+Therefore,
+\begin{equation*}
+  \int_{B(z_0,r)}u^+(z)d\mu(z)\leq \max(M,0)\cdot\mu(B(z_0,r))<\infty
+\end{equation*}
+So this integral can either converges or diverges to $-\infty$. It diverges to 
+$-\infty$ if either $\mu\{z: u(z)=-\infty\}\neq 0$ or $u$ is not integrable.
+\end{frame}
+
+\begin{frame}[fragile]{`Solution' of defining such integral in Lean}
+The temporary solution of defining such integral is by introducing a definition called 
+\texttt{withBotIntegral} (and at the moment denoted as $\int^B$):
+\begin{lstlisting}[style=leancode]
+open Classical in
+def withBotIntegral {α : Type*} [MeasurableSpace α] (μ : Measure α) 
+(u : α → WithBot ℝ) : WithBot ℝ :=
+  if μ {x | u x = ⊥} = 0 ∧ Integrable ((WithBot.unbotD 0) ∘ u) μ then
+      ((∫ x, (u x).unbotD 0 ∂μ : ℝ) : WithBot ℝ)
+  else ⊥
+\end{lstlisting}
+\pause
+\begin{remark}
+In Zulip, there's a discussion on giving a general definition for 
+\lstinline[style=leancode]{u : α → EReal} for $\text{EReal}=[-\infty, +\infty]$.
+Here's the link for the repository \url{https://github.com/RemyDegenne/e-values/blob/main/EValues/EIntegral.lean}.
+\end{remark}
+\end{frame}
+
+
+
+
+
+
+\section{Why Hardy Space}
+\begin{frame}{Why is Hardy Space interesting?}
+\begin{theorem}
+Let $0<p<\infty$ and let $f(z)\in H^p(\D)$. Then for almost all $\theta$, $f(z)$
+has a nontangential limit $f^*(e^{i\theta})\in L^p (\T)$ satisfying 
+\begin{equation}\label{isometry between Hp and Lp}
+  \int |f^*(e^{i\theta})|^p \frac{d\theta}{2\pi}=\|f^*\|_{L^p}^p=\|f\|_{H^p}^p
+\end{equation}
+and if we write
+\begin{equation*}
+  f_r(e^{i\theta}):= f(re^{i\theta}),\quad r<1
+\end{equation*}
+Then we have 
+\begin{equation}\label{Lp-convergence of f_r to f}
+  \lim_{r\rightarrow 1^-}\|f_r-f^*\|_{L^p}^p=0.
+\end{equation}
+We often call $f^*$ the boundary function of $f$.
+%We sometimes abuse notation $f(e^{i\theta})$ for $f^*(e^{i\theta})$.
+\end{theorem}
+\end{frame}
+
+\begin{frame}
+Then Equation \ref{isometry between Hp and Lp} gives an isometry between $H^p(\D)$
+and a subspace of $L^p(\T)$ given by:
+\begin{equation*}
+  H^p (\D)\rightarrow L^p(\T),\quad f\mapsto f^*
+\end{equation*}
+
+Moreover, as $f_r$ is trivially the uniform limit of its Taylor polynomial, by 
+Equation \ref{Lp-convergence of f_r to f}, for $p<\infty$, the space of boundary
+functions of $H^p(\D)$ is contained in the closure in $L^p(\T)$ of analytic polynomials.
+By completeness of $H^p$, one can show that these two spaces coincide.
+\end{frame}
+
+
+\begin{frame}
+Now take $f(z)\in H^p(\D)\subset H^1(\D)$ for $p\geq 1$, its boundary function
+$f^*(e^{i\theta})\in L^p(\T)$ can be approximated by a sequence of analytic polynomials.
+Moreover, it has Fourier series supported on the nonnegative integers:
+\begin{equation*}
+  f^*(e^{i\theta})\sim \sum_{n=0}^\infty a_n e^{in\theta}
+\end{equation*}
+and the Fourier coefficients of the $L^p$ function $f^*$
+\begin{equation*}
+a_n=\frac{1}{2\pi}\int f^*(e^{i\theta})e^{-in\theta}d\theta
+=\lim_{r\rightarrow 1} \frac{1}{2\pi i}\int_{|z|=r}\frac{f(z)dz}{z^{n+1}}
+\end{equation*}
+are exactly the Taylor coefficients of the $H^p$ function $f(z)=\sum a_n z^n$.
+\end{frame}
+
+\begin{frame}
+From above discussion, we can see $H^p$ theory gives a natural bridge between
+Fourier analysis and complex analysis. As a summary, we will have the 
+identification as follow:
+\begin{equation*}
+  H^p(\D)\cong \{g\in L^p(\T): \hat{g}(n)=0, \forall n <0\},\quad p\geq 1
+\end{equation*}
+and especially for $p=2$, we will have $H^2(\D)\cong \ell^2(\mathbb{Z}_{\geq 0})$
+as $L^2(\T)\cong \ell^2(\mathbb{Z})$.
+\end{frame}
+
+
+
+\section{Future goal on this project}
+
+\begin{frame}{Future goal on this project}
+The future goal of this project is to formalize theory related to another class
+of analytic functions on $\D$, which is called \textbf{Nevanlinna class}:
+\begin{definition}
+An analytic function $f(z)$ on $\D$ is in the \textbf{Nevanlinna class} $N$ if 
+\begin{equation*}
+  \sup_r \int \log^+|f(r e^{i\theta})|\frac{d\theta}{2\pi}<\infty
+\end{equation*}
+\end{definition}
+As $\log^+|f(z)|\leq (1/p)|f(z)|^p$, so $H^p\subset N$ for all $0<p\leq \infty$, i.e. Nevanlinna
+class encompasses all Hardy spaces $H^p$.
+\end{frame}
+
+\begin{frame}
+One can show that for analytic function $f(z)\in N$, it also has a nontangential limit
+$f^*(e^{i\theta})$ a.e.. 
+
+Moreover, compared to $H^p(\D) \subset \mathcal{O}(\D)$, 
+which is just a subspace of $\mathcal{O}(\D)$ for $p<\infty$, $N\subset \mathcal{O}(\D)$ is 
+also a subalgebra of $\mathcal{O}(\D)$: if $f,g\in N$, then $fg\in N$ as
+\begin{equation*}
+  \log^+|fg|\leq \log^+|f|+\log^+|g|.
+\end{equation*}
+The closure of multiplication will sort of provide a more natural place for us to 
+describe `factorization problem'.
+\end{frame}
+
+\begin{frame}
+The ultimate goal for this project is to formalize the following theorem:
+\begin{theorem}[Canonical factorization theorem of Nevanlinna function]
+Let $f(z)\in N$, where $N$ is the Nevanlinna class over $\D$, and $f\not \equiv 0$.
+Then
+\begin{equation}\label{canonical factorization of Nevanlinna function}
+  f(z)=CB(z)F(z)S_1(z)/S_2(z),\quad |C|=1,
+\end{equation}
+where:
+\begin{itemize}
+  \item $B(z)$ is a Blaschke product;
+  \item $F(z)$ is an outer function;
+  \item $S_1(z),S_2(z)$ are singular functions.
+\end{itemize}
+Except for the choice of the unimodular constant $C$, the factorization 
+\ref{canonical factorization of Nevanlinna function} is unique. Every function
+of the form \ref{canonical factorization of Nevanlinna function} is in $N$.
+\end{theorem}
+\end{frame}
+
+
+\begin{frame}
+One can think of: 
+\begin{itemize}
+  \item Blaschke product records the zeros of \(f\)
+        inside \(\mathbb D\), including their multiplicities;
+  \item Outer function records the information of the a.e. boundary modulus;
+  \item Singular function gives us information on what exceptional boundary 
+  behavior is hidden on measure-zero sets.
+\end{itemize}
+\end{frame}
+
+
+
+
+
+
+
+
+\begin{frame}
+
+  \begin{center}
+    \textbf{Main reference:}\\
+    J. B. Garnett, \emph{Bounded Analytic Functions}, revised 1st ed.,
+    Graduate Texts in Mathematics 236, Springer, 2007.
+  \end{center}
+
+  \vspace{1em}
+  \begin{center}
+    \textbf{Repository:} \url{https://github.com/SHW715/HardySpace_formalization}
+  \end{center}
+\end{frame}
+
+\end{document}

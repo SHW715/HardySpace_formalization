@@ -304,7 +304,7 @@ theorem integrable_poissonKernel_withDensityᵥ {μ : Measure ℂ} [IsFiniteMeas
 /-- The Poisson integral of a density function is the weighted Bochner integral with Poisson kernel. -/
 theorem poissonIntegral_withDensityᵥ {μ : Measure ℂ} [IsFiniteMeasure μ]
     {k : ℂ → ℝ} (hμ : μ (sphere c R)ᶜ = 0) (hw : w ∈ ball c R) (hk : Integrable k μ) :
-    poissonIntegral c (μ.withDensityᵥ k) w = ∫ z, poissonKernel c w z • k z ∂μ := by
+    P[c; k ∂ᵥ μ] w = ∫ z, poissonKernel c w z • k z ∂μ := by
   -- Claude without review
   set P : ℂ → ℝ := fun z => poissonKernel c w z with hP
   -- The two positive parts of `k dμ`, as finite measures carried by the circle.

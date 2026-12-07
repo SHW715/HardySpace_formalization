@@ -46,7 +46,7 @@ These two definitions are closely related and many results holds true on $H^p(\D
 true on $H^p(dt)$. In this thesis, we only focus on the formalization for $H^p(\D)$.
 
 \begin{remark}
-One can extend the definition of Hardy space over general (bounded) domain in $\mathbb{C}$ as follow:
+One can extend the definition of Hardy space over general (bounded) domain in $\mathbb{C}$ as follows:
 \begin{definition}
 Let $0<p<\infty$ and $U\subset \mathbb{C}$ be a (bounded) domain. We say an analytic function $f\in \mathcal{O}(U)$
 over $U$ is a $H^p$ function if the function $|f|^p$ has a harmonic majorant, and we define $\|f\|^p_{H^p}$
@@ -153,8 +153,8 @@ Theorem \ref{thm:log_integrability_boundary}, so $f^*\neq 0$ almost everywhere.
 \begin{definition}
 Given a sequence $\{z_n\}$ on $\mathbb{D}$, we say that this sequence satisfies
 \textbf{Blaschke's condition} if $\sum (1-|z_n|)<\infty$. Given an analytic function $f$ on 
-$\mathbb{D}$, we call this function $f$ satisfies \textbf{Blaschke's condition} if its
-zeros $\{z_n\}$ satisfies Blaschke's condition.
+$\mathbb{D}$, we say that $f$ satisfies \textbf{Blaschke's condition} if its
+zeros $\{z_n\}$ satisfy Blaschke's condition.
 \end{definition}
 
 \begin{theorem}\label{Blaschke condition from harmonic majorant}
@@ -221,7 +221,7 @@ Together with $|B^*|\leq 1$, this gives $|B^*|=1$ almost everywhere.
 
 Here's a characterization of Blaschke products in terms of harmonic majorants:
 \begin{theorem}\label{characterization of Blaschke products}
-Let $f\in H^\infty(\mathbb{D})$ with $\|f\|_{H^\infty}\leq 1$. The followings are equivalent:
+Let $f\in H^\infty(\mathbb{D})$ with $\|f\|_{H^\infty}\leq 1$. The following are equivalent:
 \begin{itemize}
   \item[(a)] $f(z)=\lambda B(z)$ where $\lambda$ is constant with $|\lambda|=1$ and $B$ is a 
   Blaschke product;
@@ -323,8 +323,8 @@ $\mu$:
   d\mu = k(\theta)\frac{d\theta}{2\pi}+d\mu_s, \qquad \mu_s\perp\frac{d\theta}{2\pi}.
 \end{equation*}
 By Fatou's theorem \ref{Fatou's theorem for finite measures}, $\log|g|=P[\mu]$ has nontangential limit $k(\theta)$
-a.e.. As $|B^*|=1$ a.e., it follows that $\log|f|$ has nontangential limit $k(\theta)$ a.e.. So to prove this
-theorem, it suffices to prove that $f$ has a nontangential limit $f^*$ a.e..
+a.e. As $|B^*|=1$ a.e., it follows that $\log|f|$ has nontangential limit $k(\theta)$ a.e. So to prove this
+theorem, it suffices to prove that $f$ has a nontangential limit $f^*$ a.e.
 
 Consider the Jordan decomposition $\mu=\mu^+-\mu^-$, write 
 \begin{equation*}
@@ -339,7 +339,7 @@ with $c$ a real constant, thus:
 \begin{equation*}
   g(z)=\frac{e^{ic}e^{-(u_2+iv_2)}}{e^{-(u_1+iv_1)}}
 \end{equation*}
-As $e^{-(u_j+iv_j)}$ are both bounded analytic functions, they both have nontangential limits a.e.. One can
+As $e^{-(u_j+iv_j)}$ are both bounded analytic functions, they both have nontangential limits a.e. One can
 also show that these limits cannot be 0 on a set of positive measure. Therefore, both $g$ and $f=Bg$ have 
 nontangential limits.
 \end{proof}
@@ -413,9 +413,9 @@ $G_1=G_2$ on $\D$, and $F_1=cF_2$ with $c=C_1/C_2$, $|c|=1$.
 \end{proof}
 
 \begin{remark}
-One can construct an outer function as follow: given $h:\mathbb{T}\rightarrow [0,\infty)$
+One can construct an outer function as follows: given $h:\mathbb{T}\rightarrow [0,\infty)$
 s.t. $\log h\in L^1(\mathbb{T})$
-(think of it as the modulos of the boundary function of Nevanlinna functions over $\mathbb{D}$, 
+(think of it as the modulus of the boundary function of Nevanlinna functions over $\mathbb{D}$, 
 see \ref{nontangential limit of Nevanlinna}), then set $u(z)=P[\log h](z)$ and $v(z)$ to be one of the
 harmonic conjugates of $u(z)$. Then the function $F(z):= e^{u(z)+i v(z)}$ is an outer function,
 and it is determined by $h(\theta)$ except for a unimodular constant factor due to the choice
@@ -485,7 +485,7 @@ We will skip the proof of ($\Leftarrow$) as it's not needed in the project.
 
 
 
-\subsection{Canonical factorization theorem of Nevanlinna funcitons}
+\subsection{Canonical factorization theorem of Nevanlinna functions}
 Now we'd like to discuss the \textit{factorization problem} of Nevanlinna functions.
 Given $f\in N$ with $f\not\equiv 0$, consider $B$: Blaschke product formed by
 its zeros and $g=f/B$. By Lemma \ref{least harmonic majorant of log|f| for Nevanlinna f},
@@ -502,7 +502,7 @@ Now take Jordan decomposition on singular measure
  \begin{equation*}
   \mu_s=-\mu_1+\mu_2
  \end{equation*}
- where $\mu_1$ and $\mu_2$ are positive singular measure that are mutually singular to each other. Thus we 
+ where $\mu_1$ and $\mu_2$ are positive singular measures that are mutually singular to each other. Thus we 
 write:
 \begin{equation*}
   d\mu=\log|f^*|\,\frac{d\theta}{2\pi}-d\mu_1+d\mu_2.
@@ -520,11 +520,11 @@ the \textbf{singular functions}:
 Recall that $\text{Re } K_z(\theta)=P_z(\theta)$, which is the Poisson kernel, and
 $\log |e^w|=\text{Re } w$, so 
 \begin{equation*}
-  \log |\tilde{F}(z)|=P[\log |f|](z),\; \log |S_j(z)|=- P[\mu_j](z),\quad j=1,2.
+  \log |\tilde{F}(z)|=P[\log |f^*|](z),\; \log |S_j(z)|=- P[\mu_j](z),\quad j=1,2.
 \end{equation*}
 Therefore, 
 \begin{align*}
-  \log |g(z)|=P[\mu](z)&=P[\log |f|](z)+P[\mu_1](z)-P[\mu_2](z)\\
+  \log |g(z)|=P[\mu](z)&=P[\log |f^*|](z)-P[\mu_1](z)+P[\mu_2](z)\\
   &= \log |\tilde{F}(z)|+\log |S_1(z)|-\log|S_2(z)|.
 \end{align*}
 Then we have:
@@ -572,7 +572,7 @@ $\mu_2-\mu_1=\nu_2-\nu_1$. Both $(\mu_2,\mu_1)$ and $(\nu_2,\nu_1)$ are pairs of
 singular positive measures, so by uniqueness of the Jordan decomposition, $\mu_1=\nu_1$ and
 $\mu_2=\nu_2$. Hence $S_j=S_j'$ for $j=1,2$, so $c=1$ and $F=F'$.
 
-For converse part Since $N$ is closed under multiplication by Remark \ref{rem:N_algebra}, it suffices to show that
+For the converse part, since $N$ is closed under multiplication by Remark \ref{rem:N_algebra}, it suffices to show that
 $B,F,S_1,1/S_2\in N$. We have $B\in H^\infty\subset N$ by Theorem \ref{Blaschke product},
 $F\in N$ by Theorem \ref{thm:outer_function_properties}(c), and $S_1\in N$ by Lemma
 \ref{lem:singular_function_in_N}. Likewise $S_2\in N$, and $S_2$ has no zeros in $\D$, so

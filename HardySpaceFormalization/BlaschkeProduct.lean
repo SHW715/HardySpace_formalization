@@ -862,6 +862,17 @@ theorem blaschkeProduct_eq_zero_iff {m : ℂ → ℕ∞} (hm : BlaschkeCondition
     and_iff_right (analyticOnNhd_blaschkeProduct hm w hw)] at h
   exact h.symm
 
+/-- The zeros of a Blaschke product in the unit disc are isolated: its order at each point is the
+finite multiplicity there, so it does not vanish identically near that point. -/
+theorem BlaschkeCondition.eventually_ne_zero_blaschkeProduct {m : ℂ → ℕ∞}
+    (hm : BlaschkeCondition m) {w : ℂ} (hw : w ∈ ball 0 1) :
+    ∀ᶠ z in 𝓝[≠] w, BlaschkeProduct m z ≠ 0 := by
+  refine (analyticOnNhd_blaschkeProduct hm w hw).eventually_eq_zero_or_eventually_ne_zero
+    |>.resolve_left fun h => ?_
+  have hord := analyticOrderAt_blaschkeProduct hm hw
+  rw [analyticOrderAt_eq_top.mpr h] at hord
+  exact hm.ne_top hw hord.symm
+
 /-- Extended by zero outside the unit disc, a Blaschke product belongs to `H∞`. -/
 theorem memHpDisc_blaschkeProduct {m : ℂ → ℕ∞} (hm : BlaschkeCondition m) :
   HardySpace.MemHpDisc ∞ ((ball 0 1).indicator (BlaschkeProduct m)) := by

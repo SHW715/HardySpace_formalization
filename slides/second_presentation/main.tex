@@ -1,0 +1,1161 @@
+\documentclass[aspectratio=169]{beamer}
+
+\usetheme{Madrid}
+\usecolortheme{seahorse}
+
+\usepackage{amsmath, amsthm, amssymb}
+\usepackage{mathtools}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{listings}
+\usepackage{cancel}
+
+\lstdefinelanguage{Lean4}{
+  keywords={def,noncomputable,if,then,else,have,fun,let,match,where,by,
+    theorem,lemma,structure,class,instance,namespace,end,open,import,
+    section,variable},
+  keywordstyle=\color{blue!70!black}\bfseries,
+  sensitive=true,
+  comment=[l]{--},
+  morecomment=[s]{/-}{-/},
+  commentstyle=\color{gray}\itshape,
+  stringstyle=\color{red!60!black},
+  literate=
+    {ℂ}{{\ensuremath{\mathbb{C}}}}1
+    {ℕ}{{\ensuremath{\mathbb{N}}}}1
+    {∑}{{\ensuremath{\sum}}}1
+    {∏}{{\ensuremath{\prod}}}1
+    {∃}{{\ensuremath{\exists}}}1
+    {ₑ}{{\ensuremath{_{e}}}}1
+    {ℝ}{{\ensuremath{\mathbb{R}}}}1
+    {θ}{{\ensuremath{\theta}}}1
+    {π}{{\ensuremath{\pi}}}1
+    {→}{{\ensuremath{\to}}}1
+    {↦}{{\ensuremath{\mapsto}}}1
+    {∧}{{\ensuremath{\land}}}1
+    {∀}{{\ensuremath{\forall}}}1
+    {∉}{{\ensuremath{\notin}}}1
+    {⨆}{{\ensuremath{\bigsqcup}}}1
+    {≥}{{\ensuremath{\ge}}}1
+    {≤}{{\ensuremath{\le}}}1
+    {∞}{{\ensuremath{\infty}}}1
+    {•}{{\ensuremath{\mathbin{\bullet}}}}1
+    {‖}{{\ensuremath{\|}}}1
+    {⁻}{{\ensuremath{^{-}}}}1
+    {¹}{{\ensuremath{^{1}}}}1
+    {∫}{{\ensuremath{\int}}}1
+    {ν}{{\ensuremath{\nu}}}1
+    {σ}{{\ensuremath{\sigma}}}1
+    {⟂}{{\ensuremath{\perp}}}1
+    {ₘ}{{\ensuremath{_{m}}}}1
+    {₁}{{\ensuremath{_{1}}}}1
+    {₂}{{\ensuremath{_{2}}}}1
+    {ζ}{{\ensuremath{\zeta}}}1
+    {↔}{{\ensuremath{\leftrightarrow}}}1
+    {𝓝}{{\ensuremath{\mathcal{N}}}}1
+    {ᵐ}{{\ensuremath{^{m}}}}1
+    {ᵛ}{{\ensuremath{^{v}}}}1
+    {ᵥ}{{\ensuremath{_{v}}}}1
+    {ᶜ}{{\ensuremath{^{c}}}}1
+    {⟨}{{\ensuremath{\langle}}}1
+    {⟩}{{\ensuremath{\rangle}}}1
+    {∈}{{\ensuremath{\in}}}1
+    {⊆}{{\ensuremath{\subseteq}}}1
+    {≠}{{\ensuremath{\neq}}}1
+    {⊥}{{\ensuremath{\bot}}}1
+    {α}{{\ensuremath{\alpha}}}1
+    {μ}{{\ensuremath{\mu}}}1
+    {∂}{{\ensuremath{\partial}}}1
+    {∘}{{\ensuremath{\circ}}}1
+}
+
+\lstdefinestyle{leancode}{
+  language=Lean4,
+  basicstyle=\ttfamily\small,
+  columns=flexible,
+  keepspaces=true,
+  showstringspaces=false,
+  breaklines=true,
+  frame=single,
+  rulecolor=\color{black!20},
+  backgroundcolor=\color{black!2}
+}
+
+% Custom commands
+\newcommand{\Hp}{H^p}
+\newcommand{\D}{\mathbb{D}}
+\newcommand{\T}{\mathbb{T}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\HH}{\mathbb{H}}
+\newcommand{\im}{\text{Im}}
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+
+\newtheorem{remark}{Remark}
+\newcommand{\F}{\mathfrak{F}}
+
+\title{Formalization of Hardy Spaces}
+\author{Shuhan Wang}
+\date{\today}
+
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Outline}
+  \tableofcontents
+\end{frame}
+
+\section{Nevanlinna functions}
+
+\begin{frame}{Nevanlinna functions}
+During the end of my last presentation, I gave an introduction on the ultimate goal of this project, which
+is about the cannonical factorization of Nevanlinna functions. Before that, I'd 
+like to give the definition of Nevanlinna functions:
+\begin{definition}
+An analytic function $f(z)$ on $\D$ is in the \textbf{Nevanlinna class} $N$ if 
+\begin{equation*}
+  \sup_r \int \log^+|f(r e^{i\theta})|\frac{d\theta}{2\pi}<\infty
+\end{equation*}
+\end{definition}
+\end{frame}
+
+\begin{frame}[fragile]
+Here's the formalization of Nevanlinna class over $\D$:
+
+\begin{lstlisting}[style=leancode]
+def nevanlinnaRadialMean (f : ℂ → E) (r : ℝ) : ℝ≥0∞ :=
+  ∫⁻ θ, ENNReal.ofReal (log ‖f (r * exp (I * θ))‖) ∂angularMeasure
+
+def nevanlinnaCharacteristic (f : ℂ → E) : ℝ≥0∞ :=
+  ⨆ (r : ℝ) (_ : 0 < r ∧ r < 1), nevanlinnaRadialMean f r
+
+def MemNevanlinnaDisc (f : ℂ → E) : Prop :=
+  AnalyticOn ℂ f unitDisc ∧ nevanlinnaCharacteristic f < ∞ ∧
+    ∀ z ∉ unitDisc, f z = 0
+\end{lstlisting}
+Here \texttt{angularMeasure} is the normalized measure $\frac{d\theta}{2\pi}$ on $[0,2\pi)$,
+and \texttt{ENNReal.ofReal} truncates negative values to $0$, so the integrand is exactly
+$\log^+|f(re^{i\theta})|$.
+\begin{lstlisting}[style=leancode]
+def angularMeasure : Measure ℝ :=
+  ENNReal.ofReal (1 / (2 * π)) • volume.restrict (Set.Ico 0 (2 * π))
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]
+Unlike $H^p$, the Nevanlinna class $N$ is closed under multiplication. Hence for
+\lstinline[style=leancode]|[NormedCommRing F] [NormedAlgebra ℂ F]|, we formalize $N$ as a
+non-unital subalgebra of \lstinline[style=leancode]|ℂ → F|:
+
+\begin{lstlisting}[style=leancode]
+def NevanlinnaDisc : NonUnitalSubalgebra ℂ (ℂ → F) where
+  carrier := {f | MemNevanlinnaDisc f}
+  add_mem' hf hg := MemNevanlinnaDisc.add hf hg
+  zero_mem' := MemNevanlinnaDisc.zero
+  smul_mem' c _ hf := MemNevanlinnaDisc.smul hf c
+  mul_mem' hf hg := MemNevanlinnaDisc.mul hf hg
+\end{lstlisting}
+It is not a \texttt{Subalgebra}: the constant function $1$ does not vanish outside $\D$,
+hence is not a member.
+\end{frame}
+
+\begin{frame}[fragile]
+However, $N$ is a unital ring in its own right, with unit $\mathbf{1}_{\D}$:
+\begin{lstlisting}[style=leancode]
+instance : One (NevanlinnaDisc (F := F)) :=
+  ⟨⟨unitDisc.indicator 1, memNevanlinnaDisc_indicator_unitDisc⟩⟩
+
+instance : CommRing (NevanlinnaDisc (F := F)) where
+  __ := (inferInstance : NonUnitalCommRing (NevanlinnaDisc (F := F)))
+  one := 1
+  one_mul a := Subtype.ext (indicator_unitDisc_mul (memNevanlinnaDisc_iff.mp a.2).2.2)
+  mul_one a := Subtype.ext (by rw [mul_comm]; exact indicator_unitDisc_mul (memNevanlinnaDisc_iff.mp a.2).2.2)
+
+instance : Algebra ℂ (NevanlinnaDisc (F := F)) :=
+  Algebra.ofModule
+    (fun r x y => Subtype.ext (smul_mul_assoc r x.1 y.1))
+    (fun r x y => Subtype.ext (mul_smul_comm r x.1 y.1))
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]
+Moreover, $H^p\subseteq N$ for all $0<p\leq\infty$:
+\begin{lstlisting}[style=leancode]
+theorem hpDisc_le_nevanlinnaDisc {p : ℝ≥0∞} (hp : 0 < p) :
+    HpDisc (E := F) p ≤ NevanlinnaDisc.toSubmodule
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}
+\begin{theorem}[Canonical factorization theorem of Nevanlinna function]
+Let $f(z)\in N$, where $N$ is the Nevanlinna class over $\D$, and $f\not \equiv 0$.
+Then
+\begin{equation}\label{canonical factorization of Nevanlinna function}
+  f(z)=CB(z)F(z)S_1(z)/S_2(z),\quad |C|=1,
+\end{equation}
+where:
+\begin{itemize}
+  \item $B(z)$ is a Blaschke product;
+  \item $F(z)$ is an outer function;
+  \item $S_1(z),S_2(z)$ are singular functions.
+\end{itemize}
+Except for the choice of the unimodular constant $C$, the factorization 
+\ref{canonical factorization of Nevanlinna function} is unique. Every function
+of the form \ref{canonical factorization of Nevanlinna function} is in $N$.
+\end{theorem}
+\end{frame}
+
+\begin{frame}
+One can think of: 
+\begin{itemize}
+  \item Blaschke product records the zeros of \(f\)
+        inside \(\mathbb D\), including their multiplicities;
+  \item Outer function records the information of the a.e. boundary modulus;
+  \item Singular function gives us information on what exceptional boundary 
+  behavior is hidden on measure-zero sets.
+\end{itemize}
+Recall that Nevanlinna function $f\in N$ is defined over $\D$, so to extract its
+boundary information, we need proper notion of its `boundary limit' and the link
+between its `boundary limit' and itself.
+\end{frame}
+
+\section{Poisson integral}
+\begin{frame}{Poisson integral}
+Let $\mathbb{D}:=\{z\in\C: |z|<1\}$ and $\mathbb{T}=\partial \mathbb{D}$. When we are given
+a continuous function $f$ on $\mathbb{T}$, it's natural to ask how to extend $f$ harmonically over $\D$.
+This question is formulated as the famous \textbf{Dirichlet
+problem}, which is to find the solution for the following equations:
+\begin{equation*}
+  \begin{cases}
+  \Delta u=0, & z\in \mathbb{D}\\
+  u=f, & z\in \mathbb{T}.
+  \end{cases}
+\end{equation*}
+To give a solution for this problem, we'd like to introduce the notion called \textbf{Poisson integral}.
+\end{frame}
+
+\begin{frame}
+\begin{definition}
+Let $c\in\mathbb{C}$. The \textbf{Herglotz--Riesz kernel centered at $c$} is the function
+\begin{equation*}
+  K(c;w,z) := \frac{(z-c)+(w-c)}{(z-c)-(w-c)} = \frac{z+w-2c}{z-w},
+  \qquad w,z\in\mathbb{C},\ z\neq w.
+\end{equation*}
+The \textbf{Poisson kernel centered at $c$} is defined as
+\begin{equation*}
+  P(c;w,z) := \text{Re}\; K(c;w,z)= \frac{|z-c|^2-|w-c|^2}{|z-w|^2},
+  \qquad w,z\in\mathbb{C},\ z\neq w.
+\end{equation*}
+and we denote $K(w,z):= K(0;w,z)$, $P(w,z):= P(0;w,z)$, and $K_z(\theta):= K(z,e^{i\theta})$,
+ $P_z(\theta):= P(z,e^{i\theta})$. 
+\end{definition}
+\end{frame}
+
+\begin{frame}
+\begin{definition}
+Given a function $f(\theta)\in L^1(\mathbb{T})$, we define the \textbf{Poisson integral} of $f$ 
+to be the function
+\begin{equation*}
+  P[f](z):=\frac{1}{2\pi}\int P_z(\theta) f(\theta)d\theta.
+\end{equation*}
+In general, given a finite (signed) measure $\mu$ on $\mathbb{T}$, we define the \textbf{Poisson integral} of $\mu$
+to be the function
+\begin{equation*}
+  P[\mu](z):=\int P_z(\theta) d\mu (\theta).
+\end{equation*}
+The first definition is a special case of the second one if we set 
+$d\mu(\theta)=\frac{1}{2\pi} f(\theta)d\theta$.
+\end{definition}
+\end{frame}
+
+\begin{frame}[fragile]{Formalization of the Poisson integral}
+The two kernels are already in mathlib (\texttt{Mathlib/Analysis/Complex/Poisson.lean}):
+\begin{lstlisting}[style=leancode]
+noncomputable def herglotzRieszKernel (c w z : ℂ) : ℂ :=
+  ((z - c) + (w - c)) / ((z - c) - (w - c))
+
+noncomputable def poissonKernel (c w z : ℂ) : ℝ :=
+  (‖z - c‖ ^ 2 - ‖w - c‖ ^ 2) / ‖(z - c) - (w - c)‖ ^ 2
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]
+For \lstinline[style=leancode]|[NormedAddCommGroup E] [NormedSpace ℝ E]|, we take the boundary
+data to be a vector measure $\nu$ on $\C$, and integrate the Poisson kernel against it:
+\begin{lstlisting}[style=leancode]
+noncomputable def poissonIntegral (c : ℂ) (ν : VectorMeasure ℂ E) (w : ℂ) : E :=
+  ∫ᵛ z, poissonKernel c w z ∂•ν
+
+scoped notation:70 f " ∂ᵥ" μ:70 => MeasureTheory.Measure.withDensityᵥ μ f
+scoped notation "P[" c "; " ν "]" => poissonIntegral c ν
+\end{lstlisting}
+This covers all three kinds of boundary data at once:
+\begin{lstlisting}[style=leancode]
+#check P[c ; ν]                  -- Poisson integral for signed measure
+#check P[c ; f ∂ᵥμ]              -- Poisson integral for function
+#check P[c ; μ.toSignedMeasure]  -- Poisson integral for (positive) measure
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]
+The measure lives on $\C$ rather than on $[0,2\pi)$; it is carried by the circle
+$\{|z-c|=R\}$. The normalized measure $\frac{d\theta}{2\pi}$ on the circle is the pushforward
+of \texttt{angularMeasure} along \texttt{circleMap}:
+\begin{lstlisting}[style=leancode]
+def circleMeasure (c : ℂ) (R : ℝ) : Measure ℂ :=
+  Measure.map (circleMap c R) angularMeasure
+\end{lstlisting}
+Here \texttt{circleMap} is defined as follow in Mathlib:
+\begin{lstlisting}[style=leancode]
+def circleMap (c : ℂ) (R : ℝ) : ℝ → ℂ := fun θ => c + R * exp (θ * I)
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]
+For a positive measure or a density, $P[\cdot]$ unfolds to the usual Bochner integral:
+\begin{lstlisting}[style=leancode]
+theorem poissonIntegral_toSignedMeasure_apply
+    {ν : Measure ℂ} [IsFiniteMeasure ν] :
+    P[c; ν.toSignedMeasure] w = ∫ z, poissonKernel c w z ∂ν
+
+theorem poissonIntegral_withDensityᵥ {μ : Measure ℂ} [IsFiniteMeasure μ]
+    {k : ℂ → ℝ} (hμ : μ (sphere c R)ᶜ = 0) (hw : w ∈ ball c R)
+    (hk : Integrable k μ) :
+    P[c; k ∂ᵥ μ] w = ∫ z, poissonKernel c w z • k z ∂μ
+\end{lstlisting}
+In particular $P[f]$ for $f\in L^1(\T)$ is \lstinline[style=leancode]|P[0; f ∂ᵥcircleMeasure 0 1]|.
+\end{frame}
+
+\begin{frame}
+\begin{theorem}\label{Poisson integral is harmonic}
+Given a finite measure $\mu$ on $\mathbb{T}$, its Poisson integral $P[\mu]$
+is harmonic on $\mathbb{D}$. In particular, $P[f]$ is harmonic on $\mathbb{D}$
+for every $f(\theta)\in L^1(\mathbb{T})$.
+\end{theorem}
+\begin{proof}[Sketch of Proof]
+As Herglotz--Riesz kernel $K_z(\theta)$ is analytic over $\mathbb{D}$,
+the Poisson kernel $P_z(\theta)=\text{Re} K_z(\theta)$ is harmonic over
+$\mathbb{D}$, thus for $z\in \mathbb{D}$,
+\begin{equation*}
+  \Delta P[\mu](z)=\int \cancel{\Delta P_z(\theta)}\, d\mu(\theta)=0.
+\end{equation*}
+\end{proof}
+\end{frame}
+
+\begin{frame}
+As a consequence, the Poisson integral solves the Dirichlet problem on the disc:
+\begin{corollary}[Dirichlet problem on the disc]\label{Dirichlet problem on the disc}
+Let $f$ be a continuous function on $\mathbb{T}$. Define
+\begin{equation*}
+  u(z):=
+  \begin{cases}
+    P[f](z), & z\in\mathbb{D},\\
+    f(z), & z\in\mathbb{T}.
+  \end{cases}
+\end{equation*}
+Then $u$ is continuous on $\overline{\mathbb{D}}$ and harmonic on $\mathbb{D}$, i.e.
+a continuous solution on $\overline{\mathbb{D}}$ for the Dirichlet
+problem.
+\end{corollary}
+\end{frame}
+
+\begin{frame}
+Moreover, a measure on $\mathbb{T}$ is determined by its Poisson integral:
+\begin{corollary}
+Let $\mu$ and $\nu$ be finite measures on $\mathbb{T}$. If $P[\mu]=P[\nu]$ on $\mathbb{D}$,
+then $\mu=\nu$.
+\end{corollary}
+Finally, positive harmonic functions are exactly the Poisson integrals of positive measures:
+\begin{theorem}[Herglotz]\label{Herglotz}
+Let $u$ be a harmonic function on $\mathbb{D}$. Then $u\geq 0$ on $\mathbb{D}$ if and only if
+$u=P[\mu]$ for some finite positive measure $\mu$ on $\mathbb{T}$.
+\end{theorem}
+\end{frame}
+
+
+\section{Nontangential limit}
+
+\begin{frame}{Nontangential limit}
+When we are discussing functions over $\mathbb{D}$, it will be good to have the proper
+notion of `limit function' over the boundary $\mathbb{T}=\partial \mathbb{D}$.
+\begin{definition}
+Fix $\alpha>1$. For $\zeta\in\mathbb{T}$, we consider the \textbf{Stolz region}:
+\begin{equation*}
+  \Gamma_\alpha(\zeta):=\left\{z\in\mathbb{D}: |\zeta-z|<\alpha(1-|z|)\right\}.
+\end{equation*}
+A function $u:\mathbb{D}\to\mathbb{C}$ is said to have \textbf{nontangential limit} $\lambda\in\mathbb{C}$
+at $\zeta\in\mathbb{T}$ if, for every $\alpha>1$,
+\begin{equation*}
+  \lim_{\substack{z\to\zeta\\ z\in\Gamma_\alpha(\zeta)}}u(z)=\lambda.
+\end{equation*}
+When this limit exists, we write $u^*(\zeta)=\lambda$ and call it the \textbf{(nontangential) boundary value} of $u$ at $\zeta$.
+This gives rise to a function $u^*:\mathbb{T}\rightarrow\mathbb{C}$, for which we call the \textbf{(nontangential) boundary function}
+of $u$.
+\end{definition}
+\end{frame}
+
+\begin{frame}[fragile,shrink=5]{Formalization of nontangential limit}
+The Stolz region $\Gamma_\alpha(\zeta)$ is formalized as a subset of $\C$
+(at $\zeta=1$ it is mathlib's \texttt{Complex.stolzSet}):
+\begin{lstlisting}[style=leancode]
+def stolzSetAt (ζ : ℂ) (α : ℝ) : Set ℂ := {z | ‖z‖ < 1 ∧ ‖ζ - z‖ < α * (1 - ‖z‖)}
+\end{lstlisting}
+Instead of quantifying over $\alpha$ in the definition, we package all Stolz regions into
+one \textbf{nontangential filter}, and a nontangential limit is a limit along this filter:
+\begin{lstlisting}[style=leancode]
+noncomputable def nontangentially (ζ : ℂ) : Filter ℂ :=
+  ⨆ α ∈ Ioi (1 : ℝ), 𝓝[stolzSetAt ζ α] ζ
+
+def HasNontangentialLimit (f : ℂ → X) (ζ : ℂ) (L : X) : Prop :=
+  Tendsto f (nontangentially ζ) (𝓝 L)
+\end{lstlisting}
+This agrees with the definition ``for every $\alpha>1$'':
+\begin{lstlisting}[style=leancode]
+theorem hasNontangentialLimit_iff_forall {f : ℂ → X} {ζ : ℂ} {L : X} :
+    HasNontangentialLimit f ζ L ↔ ∀ α > 1, HasNontangentialLimitWithin f α ζ L
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]
+The boundary function $u^*$ is the limit along the nontangential filter, and
+``$g$ is the boundary function of $f$ almost everywhere'' is recorded as a predicate:
+\begin{lstlisting}[style=leancode]
+noncomputable def boundaryValue [Nonempty X] (f : ℂ → X) (ζ : ℂ) : X :=
+  limUnder (nontangentially ζ) f
+
+def IsAEBoundaryValue (μ : Measure ℂ) (f : ℂ → X) (g : ℂ → X) : Prop :=
+  ∀ᵐ ζ ∂μ, HasNontangentialLimit f ζ (g ζ)
+\end{lstlisting}
+Here \texttt{limUnder} returns a junk value where no limit exists. To make
+\texttt{boundaryValue} meaningful on $\T$, we show that the nontangential filter
+is nontrivial there (the radius towards $\zeta$ lies in every $\Gamma_\alpha(\zeta)$):
+\begin{lstlisting}[style=leancode]
+theorem nontangentially_neBot_of_norm_eq_one {ζ : ℂ} (hζ : ‖ζ‖ = 1) :
+    (nontangentially ζ).NeBot
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}
+The Poisson integral recovers its boundary data almost everywhere:
+\begin{corollary}[Almost everywhere recovery of boundary data]
+\label{cor:poisson_nontangential_ae}
+Let $f\in L^1(\mathbb{T})$ be real-valued. Then $P[f]$ has nontangential
+limits almost everywhere on $\mathbb{T}$, and
+\begin{equation*}
+  (P[f])^*(\zeta)=f(\zeta)
+  \qquad\text{for almost every }\zeta\in\mathbb{T}.
+\end{equation*}
+\end{corollary}
+
+\begin{theorem}
+\label{thm:singular_poisson_nontangential_zero}
+Let $\nu$ be a finite measure on $\mathbb{T}$ s.t. $\nu\bot d\sigma$, i.e. singular
+with respect to $d\sigma = d\theta/(2\pi)$. Then its Poisson integral $P[\nu]$ has
+nontangential limit 0 at almost every point of $\mathbb{T}$. For every $\alpha>1$,
+\begin{equation*}
+  \lim_{\substack{z\to\zeta\\ z\in\Gamma_\alpha(\zeta)}}P[\nu](z)=0
+  \qquad\text{for a.e. }\zeta\in\mathbb{T}.
+\end{equation*}
+\end{theorem}
+\end{frame}
+
+\begin{frame}
+\begin{theorem}[Fatou's theorem for finite measures]
+\label{thm:fatou_signed_measure}
+Let $\mu$ be a finite measure on $\mathbb{T}$ with Lebesgue
+decomposition
+\begin{equation*}
+  d\mu=f\,\frac{d\theta}{2\pi}+d\mu_s,
+  \qquad f\in L^1(\mathbb{T}),
+  \qquad \mu_s\perp\frac{d\theta}{2\pi}.
+\end{equation*}
+Then $P[\mu]$ has nontangential limits a.e. on $\mathbb{T}$, and for every $\alpha>1$,
+\begin{equation*}
+  \lim_{\substack{z\to\zeta\\ z\in\Gamma_\alpha(\zeta)}}P[\mu](z)=f(\zeta)
+  \qquad\text{for a.e. }\zeta\in\mathbb{T}.
+\end{equation*}
+\end{theorem}
+\begin{proof}
+By linearity, $P[\mu]=P[f]+P[\mu_s]$. Apply
+Corollary~\ref{cor:poisson_nontangential_ae} and
+Theorem~\ref{thm:singular_poisson_nontangential_zero} will get the desired result.
+\end{proof}
+\end{frame}
+
+
+
+
+
+
+\section{Blaschke Product}
+\begin{frame}{Boundary values of bounded analytic functions}
+\begin{lemma}\label{lem:bounded_analytic_boundary_value}
+Let $g\in H^\infty(\mathbb{D})$. Then $g$ has a nontangential limit $g^*(\zeta)$ at almost
+every $\zeta\in\mathbb{T}$, and $|g^*|\leq\|g\|_{H^\infty}$ almost everywhere.
+\end{lemma}
+\begin{corollary}\label{cor:boundary_uniqueness}
+If $f\in H^\infty(\D)$ and $f^*=0$ on a set of positive measure, then $f\equiv 0$.
+\end{corollary}
+\end{frame}
+
+\begin{frame}[shrink=5]{Blaschke product}
+\begin{definition}
+Given a sequence $\{z_n\}$ on $\mathbb{D}$, we say that this sequence satisfies
+\textbf{Blaschke's condition} if $\sum (1-|z_n|)<\infty$. Given an analytic function $f$ on
+$\mathbb{D}$, we say that $f$ satisfies \textbf{Blaschke's condition} if its
+zeros $\{z_n\}$ satisfy Blaschke's condition.
+\end{definition}
+
+\begin{theorem}\label{Blaschke condition from harmonic majorant}
+Let $f\not\equiv 0$ be an analytic function on $\mathbb{D}$ with zeros $\{z_n\}$. If
+$\log|f|$ has a harmonic majorant, then $f$ satisfies Blaschke's condition:
+\begin{equation*}
+  \sum(1-|z_n|)<\infty.
+\end{equation*}
+If moreover $f(0)\neq 0$ and $u$ is the least harmonic majorant of $\log|f|$, then
+\begin{equation*}
+  \sum(1-|z_n|)\leq u(0)-\log|f(0)|.
+\end{equation*}
+\end{theorem}
+\end{frame}
+
+\begin{frame}[shrink=5]
+\begin{theorem}\label{Blaschke product}
+Let $\{z_n\}$ be a sequence in $\mathbb{D}$ satisfying Blaschke's condition, and let $m$ be the
+number of $z_n$ equal to $0$. Then the \textbf{Blaschke product}
+\begin{equation}\label{eq:Blaschke product}
+  B(z)=z^m\prod_{|z_n|\neq 0}\left(-\frac{\overline{z_n}}{|z_n|}\right)
+  \frac{z-z_n}{1-\overline{z_n}z}
+\end{equation}
+converges on $\mathbb{D}$. The function $B$ is in $H^\infty(\mathbb{D})$ with $|B(z)|\leq 1$,
+and the zeros of $B$ are precisely the points $z_n$, each zero having multiplicity equal to
+the number of times it occurs in $\{z_n\}$. Moreover, $B$ has a nontangential limit
+$B^*(\zeta)$ at almost every $\zeta\in\mathbb{T}$, and $|B^*|=1$ almost everywhere on
+$\mathbb{T}$.
+\end{theorem}
+The convergence comes from the estimate, for
+$b_n(z)=-\frac{\overline{z_n}}{|z_n|}\frac{z-z_n}{1-\overline{z_n}z}$,
+\begin{equation*}
+  |1-b_n(z)|=\frac{|z_n+z|z_n||}{|z_n||1-\overline{z_n}z|}(1-|z_n|)
+  \leq\frac{1+|z|}{1-|z|}(1-|z_n|).
+\end{equation*}
+\end{frame}
+
+\begin{frame}
+Here's a characterization of Blaschke products in terms of harmonic majorants:
+\begin{theorem}\label{characterization of Blaschke products}
+Let $f\in H^\infty(\mathbb{D})$ with $\|f\|_{H^\infty}\leq 1$. The following are equivalent:
+\begin{itemize}
+  \item[(a)] $f(z)=\lambda B(z)$ where $\lambda$ is constant with $|\lambda|=1$ and $B$ is a
+  Blaschke product;
+  \item[(b)] $\lim_{r\rightarrow 1}\int \log |f(re^{i\theta})|d\theta/(2\pi)=0$;
+  \item[(c)] The least harmonic majorant of $\log |f|$ is 0.
+\end{itemize}
+\end{theorem}
+\end{frame}
+
+\begin{frame}[fragile]{Formalization of Blaschke condition}
+Instead of a sequence $\{z_n\}$ with repetitions, we record the zeros by a
+\textbf{multiplicity function} \lstinline[style=leancode]|m : ℂ → ℕ∞|, where $m(a)$ is the
+number of times $a$ occurs. For an analytic function $f$ we take
+\lstinline[style=leancode]|m := analyticOrderAt f|.
+\begin{lstlisting}[style=leancode]
+def blaschkeSum (m : ℂ → ℕ∞) : ℝ≥0∞ :=
+  ∑' z : ball (0 : ℂ) 1, (m z) * (1 - ‖z.1‖ₑ)
+
+def BlaschkeCondition (m : ℂ → ℕ∞) : Prop := blaschkeSum m < ∞
+\end{lstlisting}
+Theorem II.2.1 then reads:
+\begin{lstlisting}[style=leancode]
+theorem blaschkeCondition_of_hasHarmonicMajorant {f : ℂ → ℂ}
+    (hf : AnalyticOnNhd ℂ f (ball 0 1)) (hf_ne : ∃ z ∈ ball 0 1, f z ≠ 0)
+    (hmaj : HasHarmonicMajorant (logNormBot ∘ f) (ball 0 1)) :
+    BlaschkeCondition (analyticOrderAt f)
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Formalization of Blaschke product}
+The factor $b_a(z)=-\frac{\overline{a}}{|a|}\frac{z-a}{1-\overline{a}z}$, raised to the
+power $m(a)$, and the product over all $a\in\D$:
+\begin{lstlisting}[style=leancode]
+noncomputable def BlaschkeFactor (R : ℝ) (w : ℂ) : ℂ → ℂ :=
+  fun z ↦ (R * (z - w)) / (R ^ 2 - conj w * z)
+
+noncomputable def normedBlaschkeFactor (R : ℝ) (w : ℂ) : ℂ → ℂ :=
+  if w = 0 then BlaschkeFactor R 0
+  else (-(conj w) / ‖w‖) • BlaschkeFactor R w
+
+noncomputable def blaschkeProductFactor (m : ℂ → ℕ∞) (a : ℂ) : ℂ → ℂ :=
+  if a = 0 then 1 else fun w ↦ normedBlaschkeFactor 1 a w ^ (m a).toNat
+
+noncomputable def BlaschkeProduct (m : ℂ → ℕ∞) : ℂ → ℂ :=
+  fun w ↦ w ^ (m 0).toNat * ∏' a : ball (0 : ℂ) 1, blaschkeProductFactor m a w
+\end{lstlisting}
+The zero at the origin is accounted for by the power $w^{m(0)}$, as $z^m$ in
+(\ref{eq:Blaschke product}).
+\end{frame}
+
+\begin{frame}[fragile]
+Under the Blaschke condition, Theorem II.2.2 is formalized as:
+\begin{lstlisting}[style=leancode]
+theorem analyticOnNhd_blaschkeProduct {m : ℂ → ℕ∞} (hm : BlaschkeCondition m) :
+  AnalyticOnNhd ℂ (BlaschkeProduct m) (ball 0 1)
+
+theorem norm_blaschkeProduct_le_one {m : ℂ → ℕ∞} (hm : BlaschkeCondition m)
+  {w : ℂ} (hw : w ∈ ball 0 1) : ‖BlaschkeProduct m w‖ ≤ 1
+
+theorem analyticOrderAt_blaschkeProduct {m : ℂ → ℕ∞} (hm : BlaschkeCondition m)
+  {w : ℂ} (hw : w ∈ ball 0 1) : analyticOrderAt (BlaschkeProduct m) w = m w
+
+theorem ae_hasNontangentialLimit_blaschkeProduct {m : ℂ → ℕ∞}
+    (hm : BlaschkeCondition m) :
+    ∀ᵐ ζ ∂circleMeasure 0 1, ‖boundaryValue (BlaschkeProduct m) ζ‖ = 1
+\end{lstlisting}
+In particular, the zeros of $B$ are exactly the prescribed ones, with the prescribed
+multiplicities.
+\end{frame}
+
+\begin{frame}[fragile]
+For Theorem II.2.4, we formalize (a)$\Rightarrow$(b) and (b)$\Leftrightarrow$(c):
+\begin{lstlisting}[style=leancode]
+theorem tendsto_withBotRadialMean_logNormBot_blaschkeProduct {m : ℂ → ℕ∞}
+  (hm : BlaschkeCondition m) {c : ℂ} (hc : ‖c‖ = 1) :
+  Tendsto
+    (fun r => withBotRadialMean
+      (logNormBot ∘ (fun z => c * BlaschkeProduct m z)) r)
+    (𝓝[<] 1) (𝓝 0)
+
+theorem tendsto_withBotRadialMean_logNormBot_iff_isLeastHarmonicMajorant_zero
+    {f : ℂ → ℂ} (hf : AnalyticOnNhd ℂ f (ball 0 1))
+    (hbound : ∀ z ∈ ball 0 1, ‖f z‖ ≤ 1) :
+    Tendsto (fun r => withBotRadialMean (logNormBot ∘ f) r) (𝓝[<] 1) (𝓝 0)
+      ↔ IsLeastHarmonicMajorant 0 (logNormBot ∘ f) (ball 0 1)
+\end{lstlisting}
+Here \texttt{logNormBot} sends $z$ to $\log|z|\in$ \lstinline[style=leancode]|WithBot ℝ| and $0$ to
+$\bot=-\infty$, so \lstinline[style=leancode]|logNormBot ∘ f| is $\log|f|$, with value $-\infty$ at
+the zeros of $f$.
+\end{frame}
+
+
+
+
+\section{Boundary behavior of Nevanlinna functions}
+
+\begin{frame}{Boundary behavior of Nevanlinna functions}
+\begin{theorem}\label{characterization of Nevanlinna using log |f|}
+Let $f(z)$ be an analytic function on $\mathbb{D}$ s.t. $f\not\equiv 0$.
+Then $f\in N$ if and only if $\log|f(z)|$ has least harmonic majorant
+the Poisson integral of some finite measure on $\mathbb{T}$.
+\end{theorem}
+
+\begin{lemma}\label{least harmonic majorant of log|f| for Nevanlinna f}
+Let $f\in N$ and $f\not\equiv 0$. Let $B$ be the Blaschke product formed from zeros of $f$. Then:
+\begin{itemize}
+  \item $B$ converges;
+  \item $g=f/B\in N$;
+  \item $\log |g|$ is the least harmonic majorant of $\log |f|$.
+\end{itemize}
+\end{lemma}
+\end{frame}
+
+\begin{frame}
+\begin{proof}[Sketch of proof]
+As $f\in N$, $\log |f|$ has a harmonic majorant, thus by Theorem \ref{Blaschke condition from harmonic majorant},
+$f$ satisfies Blaschke's condition, thus $B$ converges. Now let $u$ be the least harmonic majorant
+of $\log |f|$. As $g$ is a zero-free analytic function
+over $\mathbb{D}$, $\log |g|$ is harmonic on $\mathbb{D}$. As $|B(z)|\leq 1$, we have
+$\log |f(z)|\leq \log |g(z)|$, thus
+\begin{equation*}
+  u(z)\leq \log|g(z)|.
+\end{equation*}
+On the other hand,
+\begin{equation*}
+  \log |B(z)|=\log |f(z)|-\log|g(z)|\leq u(z)-\log |g(z)|
+\end{equation*}
+Recall Theorem \ref{characterization of Blaschke products}, the least harmonic majorant of $\log|B|$
+is 0, thus
+\begin{equation*}
+  0\leq u(z)-\log|g(z)|
+\end{equation*}
+which implies $u(z)=\log |g(z)|$. It's easy to check that $g\in N$ by definition.
+\end{proof}
+\end{frame}
+
+\begin{frame}
+\begin{theorem}\label{nontangential limit of Nevanlinna}
+Let $f\in N$ and $f\not\equiv 0$. Then $f$ has a nontangential limit $f^*(\zeta)$ at almost
+every $\zeta\in\mathbb{T}$, and $\log|f^*|\in L^1(\mathbb{T})$.
+
+Moreover, the least harmonic majorant of $\log|f|$ is $P[\mu]$, where
+\begin{equation*}
+  d\mu=\log|f^*|\,\frac{d\theta}{2\pi}+d\mu_s,
+  \qquad \mu_s\perp\frac{d\theta}{2\pi}.
+\end{equation*}
+\end{theorem}
+\end{frame}
+
+\begin{frame}
+\begin{proof}
+Let $g(z)=f(z)/B(z)$, where $B$ is the Blaschke product associated with $f$. As $f\in N$, by Theorem
+\ref{characterization of Nevanlinna using log |f|} and Lemma \ref{least harmonic majorant of log|f| for Nevanlinna f},
+we can write $\log |g|= P[\mu]$ for some finite measure $\mu$. Now consider the Lebesgue decomposition of
+$\mu$:
+\begin{equation*}
+  d\mu = k(\theta)\frac{d\theta}{2\pi}+d\mu_s, \qquad \mu_s\perp\frac{d\theta}{2\pi}.
+\end{equation*}
+By Fatou's theorem \ref{thm:fatou_signed_measure}, $\log|g|=P[\mu]$ has nontangential limit $k(\theta)$
+a.e. As $|B^*|=1$ a.e., it follows that $\log|f|$ has nontangential limit $k(\theta)$ a.e. So to prove this
+theorem, it suffices to prove that $f$ has a nontangential limit $f^*$ a.e.
+\renewcommand{\qedsymbol}{}
+\end{proof}
+\end{frame}
+
+\begin{frame}
+\begin{proof}[Proof (cont.)]
+Consider the Jordan decomposition $\mu=\mu^+-\mu^-$, write
+\begin{equation*}
+  \log|g(z)|=u_1(z)-u_2(z),\qquad u_1(z)= \int P_z(\theta)d\mu^+(\theta),\; u_2(z)= \int P_z(\theta)d\mu^-(\theta)
+\end{equation*}
+Then $\log|g|$ is written in the form of the difference of two positive harmonic functions. As $\D$ is
+simply connected, we can take $v_j(z)$ be the harmonic conjugate function of $u_j(z)$ with $v_j(0)=0$. Then
+\begin{equation*}
+  \log g(z)=(u_1+iv_1)-(u_2+iv_2)+ic
+\end{equation*}
+with $c$ a real constant, thus:
+\begin{equation*}
+  g(z)=\frac{e^{ic}e^{-(u_2+iv_2)}}{e^{-(u_1+iv_1)}}
+\end{equation*}
+As $e^{-(u_j+iv_j)}$ are both bounded analytic functions, they both have nontangential limits a.e. One can
+also show that these limits cannot be 0 on a set of positive measure. Therefore, both $g$ and $f=Bg$ have
+nontangential limits.
+\end{proof}
+\end{frame}
+
+
+\section{Outer functions and Singular functions}
+
+\begin{frame}{Outer functions}
+\begin{definition}\label{def:outer_function}
+An analytic function $F$ on $\D$ is an \textbf{outer function} if
+\begin{equation*}
+  F(z)=C\exp\left(\int K_z(\theta)\,l(\theta)\,\frac{d\theta}{2\pi}\right),
+  \qquad z\in\D,
+\end{equation*}
+for some real-valued $l\in L^1(\mathbb{T})$ and some constant $C\in\mathbb{C}$ with $|C|=1$.
+Here $K_z(\theta)=\frac{e^{i\theta}+z}{e^{i\theta}-z}$ is the Herglotz--Riesz kernel.
+\end{definition}
+\end{frame}
+
+\begin{frame}
+\begin{theorem}\label{thm:outer_function_properties}
+Let $F$ be an outer function on $\mathbb{D}$. Then:
+\begin{itemize}
+  \item[(a)] $F$ is analytic on $\D$ and has no zeros in $\D$;
+  \item[(b)] $\log|F|=P[l]$ on $\D$;
+  \item[(c)] $F\in N$;
+  \item[(d)] $F$ has a nontangential limit $F^*(\zeta)$ at almost every $\zeta\in\mathbb{T}$, and
+  $|F^*|=e^{l}$ almost everywhere on $\mathbb{T}$;
+  \item[(e)] if $F_1,F_2$ are outer functions with $|F_1^*|=|F_2^*|$ almost everywhere on
+  $\mathbb{T}$, then $F_1=cF_2$ for some constant $c\in\mathbb{C}$ with $|c|=1$.
+\end{itemize}
+\end{theorem}
+\end{frame}
+
+\begin{frame}
+\begin{proof}[Proof of (a) and (b)]
+Write $F=Ce^{G}$ with $G(z)=\int K_z(\theta)\,l(\theta)\,\frac{d\theta}{2\pi}$.
+
+(a) For $|z|\leq r<1$ we have $|K_z(\theta)|\leq\frac{1+r}{1-r}$, and $K_z(\theta)$ is analytic
+in $z$. Hence $G$ is analytic on $\D$ and so is
+$F=Ce^{G}$. Since the exponential has no zeros, neither does $F$.
+
+(b) As $|C|=1$, $l$ is real-valued and $\text{Re } K_z(\theta)=P_z(\theta)$, note
+that $\log |e^G|=\text{Re } G$,
+\begin{equation*}
+  \log|F(z)|=\text{Re } G(z)=\int P_z(\theta)\,l(\theta)\,\frac{d\theta}{2\pi}=P[l](z). \qedhere
+\end{equation*}
+\end{proof}
+\end{frame}
+
+\begin{frame}[fragile]{Formalization of outer functions}
+We first define the formula $O_k(z)=\exp\left(\int K_z(\theta)\,k(\theta)\,\frac{d\theta}{2\pi}\right)$
+for boundary data \lstinline[style=leancode]|k : ℂ → ℝ|, and then the predicate of being outer,
+which only constrains $F$ on $\D$:
+\begin{lstlisting}[style=leancode]
+noncomputable def outerFunction (k : ℂ → ℝ) (z : ℂ) : ℂ :=
+  exp (∫ ζ, herglotzRieszKernel 0 z ζ * (k ζ) ∂circleMeasure 0 1)
+
+def IsOuterFunction (f : ℂ → ℂ) : Prop :=
+  ∃ k : ℂ → ℝ, Integrable k (circleMeasure 0 1) ∧
+    ∃ C : ℂ, ‖C‖ = 1 ∧ ∀ z ∈ unitDisc, f z = C * outerFunction k z
+\end{lstlisting}
+Here \lstinline[style=leancode]|herglotzRieszKernel 0 z ζ| $=K(z,\zeta)$ is mathlib's
+Herglotz--Riesz kernel, and $\frac{d\theta}{2\pi}$ is \lstinline[style=leancode]|circleMeasure 0 1|.
+\end{frame}
+
+\begin{frame}[fragile]
+Properties (a)--(c) of Theorem \ref{thm:outer_function_properties}:
+\begin{lstlisting}[style=leancode]
+theorem IsOuterFunction.analyticOn {F : ℂ → ℂ} (hF : IsOuterFunction F) :
+    AnalyticOn ℂ F unitDisc
+
+theorem IsOuterFunction.ne_zero {F : ℂ → ℂ} (hF : IsOuterFunction F) {z : ℂ}
+    (hz : z ∈ unitDisc) : F z ≠ 0
+
+theorem log_norm_outerFunction {k : ℂ → ℝ}
+    (hk : Integrable k (circleMeasure 0 1)) {z : ℂ} (hz : z ∈ unitDisc) :
+    Real.log ‖outerFunction k z‖ = P[0; k ∂ᵥ circleMeasure 0 1] z
+
+theorem IsOuterFunction.memNevanlinnaDisc_indicator {F : ℂ → ℂ}
+    (hF : IsOuterFunction F) :
+    Nevanlinna.MemNevanlinnaDisc (unitDisc.indicator F)
+\end{lstlisting}
+Since \texttt{MemNevanlinnaDisc} requires $f=0$ outside $\D$, we extend $F$ by zero
+via \lstinline[style=leancode]|unitDisc.indicator F|.
+\end{frame}
+
+\begin{frame}[fragile]
+Properties (d) and (e) of Theorem \ref{thm:outer_function_properties}:
+\begin{lstlisting}[style=leancode]
+theorem ae_nontangentiallyConvergentAt_outerFunction {k : ℂ → ℝ}
+    (hk : Integrable k (circleMeasure 0 1)) :
+    ∀ᵐ ζ ∂circleMeasure 0 1, NontangentiallyConvergentAt (outerFunction k) ζ
+
+theorem ae_norm_boundaryValue_outerFunction {k : ℂ → ℝ}
+    (hk : Integrable k (circleMeasure 0 1)) :
+    ∀ᵐ ζ ∂circleMeasure 0 1, ‖boundaryValue (outerFunction k) ζ‖ = Real.exp (k ζ)
+
+theorem IsOuterFunction.exists_eq_const_mul_of_ae_norm_boundaryValue_eq
+    {F₁ F₂ : ℂ → ℂ} (h₁ : IsOuterFunction F₁) (h₂ : IsOuterFunction F₂)
+    (h : ∀ᵐ ζ ∂circleMeasure 0 1, ‖boundaryValue F₁ ζ‖ = ‖boundaryValue F₂ ζ‖) :
+    ∃ c : ℂ, ‖c‖ = 1 ∧ ∀ z ∈ unitDisc, F₁ z = c * F₂ z
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Singular functions}
+\begin{definition}
+An analytic function $S$ on $\D$ is a \textbf{singular function} if
+\begin{equation*}
+  S(z)=\exp\left(-\int K_z(\theta)\,d\mu(\theta)\right),
+  \qquad z\in\D,
+\end{equation*}
+for some finite singular positive measure $\mu$ on $\mathbb{T}$.
+\end{definition}
+
+\begin{lemma}\label{lem:log_singular_function}
+For singular function $S(z)=\exp\left(-\int K_z(\theta)\,d\mu(\theta)\right)$
+ on $\mathbb{D}$, we have $\log|S|=-P[\mu]$ on $\mathbb{D}$.
+\end{lemma}
+\end{frame}
+
+\begin{frame}
+\begin{lemma}\label{lem:singular_function_in_N}
+If $S$ is a singular function on $\mathbb{D}$, then $S\in N$.
+\end{lemma}
+\begin{proof}
+By Lemma \ref{lem:log_singular_function},
+$\log|S|=-P[\mu]\leq 0$ on $\D$, as $\mu\geq 0$ and $P_z>0$. Hence $\log^+|S|=0$ on $\D$,
+so $S\in N$.
+\end{proof}
+\end{frame}
+
+\begin{frame}
+\begin{theorem}\label{equivalent characterization of singular function}
+Let $S$ be an analytic function on $\D$. Then $S$ is a singular function if and only if $S$ has the
+following properties:
+\begin{itemize}
+  \item[(a)] $S$ has no zeros in $\D$;
+  \item[(b)] $|S(z)|\leq 1$ for all $z\in\D$;
+  \item[(c)] $S$ has a nontangential limit $S^*(\zeta)$ at almost every $\zeta\in\mathbb{T}$, and
+  $|S^*|=1$ almost everywhere on $\mathbb{T}$;
+  \item[(d)] $S(0)>0$.
+\end{itemize}
+\end{theorem}
+\end{frame}
+
+\begin{frame}
+\begin{proof}[Proof of one direction]
+($\Rightarrow$) Let $S(z)=\exp\left(-\int K_z(\theta)\,d\mu(\theta)\right)$ with $\mu\geq 0$
+finite and singular.
+(a) holds as exponential has no zeros.
+(b) was shown in the proof of Lemma \ref{lem:singular_function_in_N}.
+(c) By Lemma \ref{lem:singular_function_in_N} and Theorem \ref{nontangential limit of Nevanlinna},
+$S$ has a nontangential limit $S^*$ almost everywhere. By Lemma \ref{lem:log_singular_function}
+and Theorem \ref{thm:singular_poisson_nontangential_zero}, $\log|S|=-P[\mu]$ has nontangential
+limit $0$ almost everywhere. So at a.e. $\zeta\in\mathbb{T}$,
+\begin{equation*}
+  |S^*(\zeta)|=\lim_{\substack{z\to\zeta\\ z\in\Gamma_\alpha(\zeta)}}e^{-P[\mu](z)}=1.
+\end{equation*}
+(d) holds because $K_0(\theta)=1$ gives $S(0)=e^{-\mu(\mathbb{T})}>0$.
+
+We will skip the proof of ($\Leftarrow$) as it's not needed in the project.
+\end{proof}
+\end{frame}
+
+
+\begin{frame}[fragile]{Formalization of singular functions}
+In the same way, we define the formula $S_\mu(z)=\exp\left(-\int K_z(\theta)\,d\mu(\theta)\right)$
+and the predicate of being singular:
+\begin{lstlisting}[style=leancode]
+noncomputable def singularFunction (μ : Measure ℂ) (z : ℂ) : ℂ :=
+  exp (-(∫ ζ, herglotzRieszKernel 0 z ζ ∂μ))
+
+def IsSingularFunction (S : ℂ → ℂ) : Prop :=
+  ∃ μ : Measure ℂ, IsFiniteMeasure μ ∧ μ (Metric.sphere 0 1)ᶜ = 0 ∧
+    μ ⟂ₘ circleMeasure 0 1 ∧ ∀ z ∈ unitDisc, S z = singularFunction μ z
+\end{lstlisting}
+As for the Poisson integral, $\mu$ is a positive measure on $\C$ carried by the unit circle,
+and ``singular'' means $\mu\perp$ \lstinline[style=leancode]|circleMeasure 0 1|.
+\end{frame}
+
+\begin{frame}[fragile]
+Lemma \ref{lem:log_singular_function} and the properties (a)--(d) of
+Theorem \ref{equivalent characterization of singular function}:
+\begin{lstlisting}[style=leancode]
+theorem log_norm_singularFunction {μ : Measure ℂ} [IsFiniteMeasure μ]
+    (hμ : μ (Metric.sphere 0 1)ᶜ = 0) {z : ℂ} (hz : z ∈ unitDisc) :
+    Real.log ‖singularFunction μ z‖ = -P[0; μ.toSignedMeasure] z
+
+theorem IsSingularFunction.ne_zero {S : ℂ → ℂ} (hS : IsSingularFunction S)
+    {z : ℂ} (hz : z ∈ unitDisc) : S z ≠ 0
+
+theorem IsSingularFunction.norm_le_one {S : ℂ → ℂ} (hS : IsSingularFunction S)
+    {z : ℂ} (hz : z ∈ unitDisc) : ‖S z‖ ≤ 1
+
+theorem IsSingularFunction.ae_hasNontangentialLimit_norm_eq_one {S : ℂ → ℂ}
+    (hS : IsSingularFunction S) :
+    ∀ᵐ ζ ∂circleMeasure 0 1, ∃ L : ℂ, HasNontangentialLimit S ζ L ∧ ‖L‖ = 1
+
+theorem IsSingularFunction.zero_pos {S : ℂ → ℂ} (hS : IsSingularFunction S) :
+    (S 0).im = 0 ∧ 0 < (S 0).re
+\end{lstlisting}
+\end{frame}
+
+
+\section{Canonical factorization}
+
+\begin{frame}{Canonical factorization}
+Given $f\in N$ with $f\not\equiv 0$, consider $B$: Blaschke product formed by
+its zeros and $g=f/B$. By Lemma \ref{least harmonic majorant of log|f| for Nevanlinna f},
+we know that $\log|g|$ is the least harmonic majorant of $\log |f|$. Recall
+Theorem \ref{characterization of Nevanlinna using log |f|}, we can write
+$\log |g|=P[\mu]$ for some finite measure $\mu$. By Theorem \ref{nontangential limit of Nevanlinna},
+we can write:
+\begin{equation*}
+  d\mu=\log|f^*|\,\frac{d\theta}{2\pi}+d\mu_s,
+  \qquad \mu_s\perp\frac{d\theta}{2\pi}.
+\end{equation*}
+Now take Jordan decomposition on singular measure
+ $\mu_s$, we get the unique decomposition:
+ \begin{equation*}
+  \mu_s=-\mu_1+\mu_2
+ \end{equation*}
+ where $\mu_1$ and $\mu_2$ are positive singular measures that are mutually singular to each other. Thus we
+write:
+\begin{equation*}
+  d\mu=\log|f^*|\,\frac{d\theta}{2\pi}-d\mu_1+d\mu_2.
+\end{equation*}
+\end{frame}
+
+\begin{frame}
+Now consider the \textbf{outer function}
+\begin{equation*}
+  \tilde{F}(z)=\exp\left(\int K_z(\theta)\log |f^*(e^{i\theta})|\frac{d\theta}{2\pi}\right)
+\end{equation*}
+and the \textbf{singular functions}:
+\begin{equation*}
+  S_j(z)=\exp\left(-\int K_z(\theta)d\mu_j(\theta)\right),\quad j=1,2.
+\end{equation*}
+Recall that $\text{Re } K_z(\theta)=P_z(\theta)$, which is the Poisson kernel, and
+$\log |e^w|=\text{Re } w$, so
+\begin{equation*}
+  \log |\tilde{F}(z)|=P[\log |f^*|](z),\; \log |S_j(z)|=- P[\mu_j](z),\quad j=1,2.
+\end{equation*}
+\end{frame}
+
+\begin{frame}
+Therefore,
+\begin{align*}
+  \log |g(z)|=P[\mu](z)&=P[\log |f^*|](z)-P[\mu_1](z)+P[\mu_2](z)\\
+  &= \log |\tilde{F}(z)|+\log |S_1(z)|-\log|S_2(z)|.
+\end{align*}
+Then we have:
+\begin{equation*}
+  \log \left|\frac{g(z) S_2(z)}{\tilde{F}(z)S_1(z)}\right|=0
+  \quad\Longrightarrow\quad
+  \left|\frac{f(z)S_2(z)}{B(z)\tilde{F}(z)S_1(z)}\right|=1,\quad \forall z\in \mathbb{D}.
+\end{equation*}
+By maximum modulus principle,
+\begin{equation*}
+  \frac{f(z)S_2(z)}{B(z)\tilde{F}(z)S_1(z)}=C,\quad C\in\mathbb{C},\; |C|=1.
+\end{equation*}
+Set $F=C\tilde{F}$. By Definition \ref{def:outer_function}, $F$ is again an outer function, and
+$f=BFS_1/S_2$.
+\end{frame}
+
+\begin{frame}
+This gives most of the \textbf{canonical factorization theorem}:
+\begin{theorem}
+Let $f\in N$, $f\not\equiv 0$. Then
+\begin{equation*}
+  f(z)=B(z)F(z)S_1(z)/S_2(z),
+\end{equation*}
+where $B$ is Blaschke product formed by zeros of $f$,
+$F$ is an outer function, and $S_1,S_2$ are
+singular functions whose positive singular measures $\mu_1,\mu_2$ are mutually singular.
+This factorization is unique.
+Conversely, every function of this form is in $N$.
+\end{theorem}
+\end{frame}
+
+\begin{frame}
+\begin{proof}
+The existence part is given as above.
+
+For uniqueness, the Blaschke product $B$ is determined by the zeros of $f$. Suppose
+$f=BFS_1/S_2=BF'S_1'/S_2'$, where $S_1,S_2$ come from $\mu_1,\mu_2$ and $S_1',S_2'$ from
+$\nu_1,\nu_2$. Since the zeros of $B\not\equiv 0$ are isolated, $FS_1/S_2=F'S_1'/S_2'$ on $\D$
+minus a discrete set, hence on $\D$ by continuity. By Theorem
+\ref{equivalent characterization of singular function}(c), $|S_1^*|=|S_2^*|=|S_1'^*|=|S_2'^*|=1$
+almost everywhere, so $|F^*|=|F'^*|$ almost everywhere, and by Theorem
+\ref{thm:outer_function_properties}(e), $F=cF'$ for a constant $c$ with $|c|=1$. Thus
+$cS_1/S_2=S_1'/S_2'$, and taking $\log|\cdot|$, Lemma \ref{lem:log_singular_function} gives
+\begin{equation*}
+  P[\mu_2-\mu_1]=P[\nu_2-\nu_1]\quad\text{on }\D.
+\end{equation*}
+Since a finite measure on $\mathbb{T}$ is determined by its Poisson integral,
+$\mu_2-\mu_1=\nu_2-\nu_1$. Both $(\mu_2,\mu_1)$ and $(\nu_2,\nu_1)$ are pairs of mutually
+singular positive measures, so by uniqueness of the Jordan decomposition, $\mu_1=\nu_1$ and
+$\mu_2=\nu_2$. Hence $S_j=S_j'$ for $j=1,2$, so $c=1$ and $F=F'$.
+\renewcommand{\qedsymbol}{}
+\end{proof}
+\end{frame}
+
+\begin{frame}
+\begin{proof}[Proof (cont.)]
+For the converse part, since $N$ is closed under multiplication, and under inversion of
+zero-free functions, it suffices to show that
+$B,F,S_1,1/S_2\in N$. We have $B\in H^\infty\subset N$ by Theorem \ref{Blaschke product},
+$F\in N$ by Theorem \ref{thm:outer_function_properties}(c), and $S_1\in N$ by Lemma
+\ref{lem:singular_function_in_N}. Likewise $S_2\in N$, and $S_2$ has no zeros in $\D$, so
+$1/S_2\in N$.
+\end{proof}
+\end{frame}
+
+\begin{frame}[fragile,shrink=5]{Formalization of canonical factorization}
+Instead of asserting that \emph{some} factorization $f=CBFS_1/S_2$ exists, we define each
+factor as an explicit function of $f$, following the construction in the proof. First the measures:
+\begin{lstlisting}[style=leancode]
+noncomputable def majorantMeasure (f : ℂ → ℂ) : SignedMeasure ℂ :=
+  poissonMeasure 0 1 fun z => Real.log ‖blaschkeQuotient f z‖
+
+noncomputable def singularMeasure (f : ℂ → ℂ) : SignedMeasure ℂ :=
+  (majorantMeasure f).singularPart (circleMeasure 0 1)
+
+noncomputable def singularMeasure₁ (f : ℂ → ℂ) : Measure ℂ :=
+  (singularMeasure f).toJordanDecomposition.negPart
+
+noncomputable def singularMeasure₂ (f : ℂ → ℂ) : Measure ℂ :=
+  (singularMeasure f).toJordanDecomposition.posPart
+\end{lstlisting}
+Here \lstinline[style=leancode]|blaschkeQuotient f| $=f/B$, and
+\lstinline[style=leancode]|poissonMeasure 0 1 u| is the measure $\mu$ on the circle with
+$u=P[\mu]$ on $\D$ (unique, since a measure is determined by its Poisson integral).
+\end{frame}
+
+\begin{frame}[fragile]
+Then the outer factor and the unimodular constant:
+\begin{lstlisting}[style=leancode]
+noncomputable def outerFactor (f : ℂ → ℂ) : ℂ → ℂ :=
+  outerFunction fun ζ => Real.log ‖boundaryValue f ζ‖
+
+noncomputable def unimodularConstant (f : ℂ → ℂ) : ℂ :=
+  meromorphicTrailingCoeffAt f 0 / (‖meromorphicTrailingCoeffAt f 0‖ : ℂ)
+\end{lstlisting}
+\begin{itemize}
+  \item \texttt{outerFactor f} is the outer function with boundary modulus $|f^*|$,
+  normalized to be positive at $0$.
+  \item \texttt{unimodularConstant f} is the phase of the first nonzero Taylor coefficient
+  of $f$ at $0$. Since $B$, $F$, $S_1$, $S_2$ all have positive leading coefficient at $0$,
+  this is the constant $C$ in (\ref{canonical factorization of Nevanlinna function}).
+\end{itemize}
+All definitions are total, with junk values when $f\notin N$ or $f\equiv 0$ on $\D$.
+\end{frame}
+
+\begin{frame}[fragile]
+\textbf{Existence.} A nonzero Nevanlinna function is the product of its canonical factors on $\D$:
+\begin{lstlisting}[style=leancode]
+theorem MemNevanlinnaDisc.eq_canonicalFactorization (hf : MemNevanlinnaDisc f)
+    (hf_ne : ∃ z ∈ unitDisc, f z ≠ 0) :
+    ∀ z ∈ unitDisc, f z =
+      unimodularConstant f * BlaschkeProduct (analyticOrderAt f) z *
+      outerFactor f z * singularFunction (singularMeasure₁ f) z /
+        singularFunction (singularMeasure₂ f) z
+\end{lstlisting}
+As in the proof above, $g/(FS_1/S_2)$ with $g=f/B$ has modulus one, hence is a unimodular
+constant by the maximum modulus principle; comparing leading coefficients at $0$ identifies
+it with \texttt{unimodularConstant f}.
+\end{frame}
+
+\begin{frame}[fragile]
+\textbf{Uniqueness.} Any factorization $f=BFS_{\nu_1}/S_{\nu_2}$ on $\D$ has exactly the
+canonical factors:
+\begin{lstlisting}[style=leancode]
+theorem MemNevanlinnaDisc.canonicalFactorization_unique (hf : MemNevanlinnaDisc f)
+    (hf_ne : ∃ z ∈ unitDisc, f z ≠ 0) {F : ℂ → ℂ} {ν₁ ν₂ : Measure ℂ}
+    [IsFiniteMeasure ν₁] [IsFiniteMeasure ν₂] (hF : IsOuterFunction F)
+    (hν₁ : ν₁ (Metric.sphere 0 1)ᶜ = 0) (hν₂ : ν₂ (Metric.sphere 0 1)ᶜ = 0)
+    (hν₁σ : ν₁ ⟂ₘ circleMeasure 0 1) (hν₂σ : ν₂ ⟂ₘ circleMeasure 0 1)
+    (hν : ν₁ ⟂ₘ ν₂)
+    (heq : ∀ z ∈ unitDisc, f z = BlaschkeProduct (analyticOrderAt f) z * F z *
+      singularFunction ν₁ z / singularFunction ν₂ z) :
+    ν₁ = singularMeasure₁ f ∧ ν₂ = singularMeasure₂ f ∧
+      ∀ z ∈ unitDisc, F z = unimodularConstant f * outerFactor f z
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile,shrink=5]
+\textbf{The decomposition map.} We bundle the factors into one structure:
+\begin{lstlisting}[style=leancode]
+structure CanonicalData where
+  const : ℂ -- the unimodular constant C
+  zeros : ℂ → ℕ∞ -- zero multiplicities, giving B
+  logModulus : ℂ → ℝ -- boundary log-modulus, giving F
+  μ₁ : Measure ℂ -- singular measure of the numerator
+  μ₂ : Measure ℂ -- singular measure of the denominator
+
+noncomputable def CanonicalData.toFun (d : CanonicalData) (z : ℂ) : ℂ :=
+  d.const * BlaschkeProduct d.zeros z * outerFunction d.logModulus z *
+    singularFunction d.μ₁ z / singularFunction d.μ₂ z
+
+noncomputable def canonicalData (f : ℂ → ℂ) : CanonicalData where
+  const := unimodularConstant f
+  zeros := analyticOrderAt f
+  logModulus := fun ζ => Real.log ‖boundaryValue f ζ‖
+  μ₁ := singularMeasure₁ f
+  μ₂ := singularMeasure₂ f
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]
+Decomposing and reassembling a nonzero Nevanlinna function gives it back on $\D$:
+\begin{lstlisting}[style=leancode]
+theorem MemNevanlinnaDisc.toFun_canonicalData {f : ℂ → ℂ}
+    (hf : MemNevanlinnaDisc f) (hf_ne : ∃ z ∈ unitDisc, f z ≠ 0) :
+    ∀ z ∈ unitDisc, (canonicalData f).toFun z = f z
+\end{lstlisting}
+Together with uniqueness, \texttt{canonicalData} is the map
+\begin{equation*}
+  f\longmapsto (C,\ \text{zeros of }f,\ \log|f^*|,\ \mu_1,\ \mu_2)
+\end{equation*}
+realizing the canonical factorization theorem.
+\end{frame}
+
+\end{document}

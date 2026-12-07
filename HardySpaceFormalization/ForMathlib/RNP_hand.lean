@@ -26,7 +26,6 @@ variable {α : Type*} {m : MeasurableSpace α}
 has a Bochner integrable density with respect to `μ`. -/
 def MeasureTheory.Measure.HasRadonNikodymProperty (X : Type*) [NormedAddCommGroup X]
     [NormedSpace ℝ X] [CompleteSpace X] (μ : Measure α) : Prop :=
-  -- Claude without review
   ∀ G : VectorMeasure α X, IsFiniteMeasure (VectorMeasure.variation (V := X) G) →
     G ≪ᵥ μ.toENNRealVectorMeasure → ∃ g : α → X, Integrable g μ ∧ μ.withDensityᵥ g = G
 
