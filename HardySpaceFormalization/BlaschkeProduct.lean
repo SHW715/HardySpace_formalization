@@ -142,6 +142,15 @@ zero set will later be proved under the Blaschke condition. -/
 noncomputable def BlaschkeProduct (m : ℂ → ℕ∞) : ℂ → ℂ :=
   fun w ↦ w ^ (m 0).toNat * ∏' a : ball (0 : ℂ) 1, blaschkeProductFactor m a w
 
+/-- A Blaschke product only depends on the multiplicities in the disc. -/
+theorem blaschkeProduct_congr {m m' : ℂ → ℕ∞} (h : ∀ a ∈ ball (0 : ℂ) 1, m a = m' a) :
+    BlaschkeProduct m = BlaschkeProduct m' := by
+  have h0 := h 0 (mem_ball_self one_pos)
+  have hfac : ∀ a : ball (0 : ℂ) 1, blaschkeProductFactor m a = blaschkeProductFactor m' a :=
+    fun a => by simp only [blaschkeProductFactor, h a a.2]
+  funext w
+  simp only [BlaschkeProduct, h0, hfac]
+
 variable {f : ℂ → ℂ}
 #check BlaschkeCondition (analyticOrderAt f)
 #check BlaschkeProduct (analyticOrderAt f)

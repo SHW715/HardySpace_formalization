@@ -62,6 +62,19 @@ theorem log_norm_outerFunction {k : ℂ → ℝ} (hk : Integrable k (circleMeasu
     Real.log ‖outerFunction k z‖ = P[0; k ∂ᵥ circleMeasure 0 1] z := by
   rw [norm_outerFunction hk hz, Real.log_exp]
 
+/-- **Garnett II.4.** An outer function determines its boundary log-data: `O_k = O_{k'}` on the
+disc forces `k = k'` almost everywhere, since `log |O_k| = P[k dσ]`. -/
+theorem ae_eq_of_eqOn_outerFunction {k k' : ℂ → ℝ} (hk : Integrable k (circleMeasure 0 1))
+    (hk' : Integrable k' (circleMeasure 0 1))
+    (h : ∀ z ∈ unitDisc, outerFunction k z = outerFunction k' z) :
+    k =ᵐ[circleMeasure 0 1] k' := by
+  have hS : MeasurableSet (Metric.sphere (0 : ℂ) 1)ᶜ := Metric.isClosed_sphere.measurableSet.compl
+  have hσ : circleMeasure 0 1 (Metric.sphere 0 1)ᶜ = 0 := circleMeasure_compl_sphere zero_le_one
+  refine hk.ae_eq_of_withDensityᵥ_eq hk' (eq_of_eqOn_poissonIntegral one_pos
+    (SignedMeasure.totalVariation_withDensityᵥ_apply_eq_zero hS hσ)
+    (SignedMeasure.totalVariation_withDensityᵥ_apply_eq_zero hS hσ) fun z hz => ?_)
+  rw [← log_norm_outerFunction hk hz, ← log_norm_outerFunction hk' hz, h z hz]
+
 /-- At the origin the Herglotz--Riesz kernel is `1` on the circle, so `O_k(0) = e^{∫ k dσ}`. -/
 theorem outerFunction_zero (k : ℂ → ℝ) :
     outerFunction k 0 = Real.exp (∫ ζ, k ζ ∂circleMeasure 0 1) := by

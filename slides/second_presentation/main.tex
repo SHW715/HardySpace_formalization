@@ -31,6 +31,7 @@
     {∃}{{\ensuremath{\exists}}}1
     {ₑ}{{\ensuremath{_{e}}}}1
     {ℝ}{{\ensuremath{\mathbb{R}}}}1
+    {ℤ}{{\ensuremath{\mathbb{Z}}}}1
     {θ}{{\ensuremath{\theta}}}1
     {π}{{\ensuremath{\pi}}}1
     {→}{{\ensuremath{\to}}}1
@@ -45,6 +46,7 @@
     {•}{{\ensuremath{\mathbin{\bullet}}}}1
     {‖}{{\ensuremath{\|}}}1
     {⁻}{{\ensuremath{^{-}}}}1
+    {⁺}{{\ensuremath{^{+}}}}1
     {¹}{{\ensuremath{^{1}}}}1
     {∫}{{\ensuremath{\int}}}1
     {ν}{{\ensuremath{\nu}}}1
@@ -114,6 +116,21 @@
 
 \section{Nevanlinna functions}
 
+\begin{frame}{Review on Hardy spaces}
+Recall that I gave an introduction on Hardy space during my last presentation:
+\begin{definition}
+Let $0<p<\infty$. We define the \textbf{Hardy space over unit disc $\D$} as:
+\begin{equation*}
+  H^p(\D):=\left\{ f\in \mathcal{O}(\D):\| f\|_{H^p}^p := \sup_{0<r<1}\frac{1}{2\pi}\int |f(re^{i\theta})|^p d
+  \theta <\infty\right\}
+\end{equation*}
+If $p=\infty$, we define $H^\infty(\D)$ to be the space of bounded analytic function on $\D$, i.e.
+\begin{equation*}
+  H^\infty(\D):=\{f\in \mathcal{O}(\D): \|f\|_{H^\infty}:=\sup_{z\in \D}|f(z)|<\infty\}
+\end{equation*}
+\end{definition}
+\end{frame}
+
 \begin{frame}{Nevanlinna functions}
 During the end of my last presentation, I gave an introduction on the ultimate goal of this project, which
 is about the cannonical factorization of Nevanlinna functions. Before that, I'd 
@@ -124,6 +141,11 @@ An analytic function $f(z)$ on $\D$ is in the \textbf{Nevanlinna class} $N$ if
   \sup_r \int \log^+|f(r e^{i\theta})|\frac{d\theta}{2\pi}<\infty
 \end{equation*}
 \end{definition}
+\begin{example}
+  For every $0<p\leq\infty$, we have $H^p(\D)\subset N$. Indeed, for $p<\infty$ this follows from
+  $\log^+x\leq\frac{1}{p}x^p$ for $x\geq 0$, and for $p=\infty$ from
+  $\log^+|f|\leq\log^+\|f\|_{H^\infty}$.
+\end{example}
 \end{frame}
 
 \begin{frame}[fragile]
@@ -190,6 +212,58 @@ Moreover, $H^p\subseteq N$ for all $0<p\leq\infty$:
 \begin{lstlisting}[style=leancode]
 theorem hpDisc_le_nevanlinnaDisc {p : ℝ≥0∞} (hp : 0 < p) :
     HpDisc (E := F) p ≤ NevanlinnaDisc.toSubmodule
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Harmonic majorants}
+Recall from my last presentation that $\log|f|$ is subharmonic for analytic $f$; hence so is
+$\log^+|f|=\max(\log|f|,0)$.
+\begin{definition}
+Let $v:\mathbb{D}\to[-\infty,\infty)$. A \textbf{harmonic majorant} of $v$ is a harmonic function
+$u$ on $\mathbb{D}$ with $v\leq u$. A harmonic majorant $u$ of $v$ is the \textbf{least harmonic
+majorant} if $u\leq u'$ for every harmonic majorant $u'$ of $v$.
+\end{definition}
+\end{frame}
+
+\begin{frame}{Harmonic majorant characterization of Nevanlinna functions}
+\begin{theorem}[Harmonic majorant criterion]\label{harmonic majorant criterion}
+Let $v$ be subharmonic on $\D$. Then $v$ has a harmonic majorant if and only if
+\begin{equation*}
+  \sup_{0<r<1}\int v(re^{i\theta})\,\frac{d\theta}{2\pi}<\infty.
+\end{equation*}
+\end{theorem}
+\begin{corollary}\label{Nevanlinna via harmonic majorant}
+An analytic function $f$ on $\D$ is in $N$ if and only if $\log^+|f|$ has a harmonic majorant.
+\end{corollary}
+\end{frame}
+
+\begin{frame}[fragile]
+Harmonic majorants are formalized for functions valued in
+\lstinline[style=leancode]|WithBot ℝ| $=[-\infty,\infty)$, so that $\log|f|=-\infty$ at the
+zeros of $f$ is allowed:
+\begin{lstlisting}[style=leancode]
+def HasHarmonicMajorant (g : V → WithBot ℝ) (s : Set V) : Prop :=
+  ∃ u : V → ℝ, InnerProductSpace.HarmonicOnNhd u s ∧ ∀ z ∈ s, g z ≤ u z
+
+def IsHarmonicMajorant (u : V → ℝ) (g : V → WithBot ℝ) (s : Set V) : Prop :=
+  InnerProductSpace.HarmonicOnNhd u s ∧ ∀ z ∈ s, g z ≤ u z
+
+def IsLeastHarmonicMajorant (u : V → ℝ) (g : V → WithBot ℝ) (s : Set V) : Prop :=
+  IsHarmonicMajorant u g s ∧ ∀ v : V → ℝ, IsHarmonicMajorant v g s → ∀ z ∈ s, u z ≤ v z
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]
+Theorem~\ref{harmonic majorant criterion} and Corollary~\ref{Nevanlinna via harmonic majorant}:
+\begin{lstlisting}[style=leancode]
+theorem hasHarmonicMajorant_iff_radialMean_bddAbove (hv : SubharmonicOn v (ball 0 1)) :
+    HasHarmonicMajorant v (ball 0 1) ↔
+      (⨆ (r : ℝ) (_ : r ∈ Ioo 0 1), (withBotRadialMean v r : EReal)) < ∞
+
+theorem memNevanlinnaDisc_iff_hasHarmonicMajorant
+    (hf : AnalyticOn ℂ f unitDisc) (hf_out : ∀ z ∉ unitDisc, f z = 0) :
+    MemNevanlinnaDisc f ↔
+      HasHarmonicMajorant (fun z => (log⁺ ‖f z‖ : WithBot ℝ)) unitDisc
 \end{lstlisting}
 \end{frame}
 
@@ -372,11 +446,41 @@ Moreover, a measure on $\mathbb{T}$ is determined by its Poisson integral:
 Let $\mu$ and $\nu$ be finite measures on $\mathbb{T}$. If $P[\mu]=P[\nu]$ on $\mathbb{D}$,
 then $\mu=\nu$.
 \end{corollary}
-Finally, positive harmonic functions are exactly the Poisson integrals of positive measures:
+Positive harmonic functions are exactly the Poisson integrals of positive measures:
 \begin{theorem}[Herglotz]\label{Herglotz}
 Let $u$ be a harmonic function on $\mathbb{D}$. Then $u\geq 0$ on $\mathbb{D}$ if and only if
 $u=P[\mu]$ for some finite positive measure $\mu$ on $\mathbb{T}$.
 \end{theorem}
+\end{frame}
+
+\begin{frame}{Application to Nevanlinna functions}
+\begin{theorem}\label{characterization of Nevanlinna using log |f|}
+Let $f(z)$ be an analytic function on $\mathbb{D}$ s.t. $f\not\equiv 0$.
+Then $f\in N$ if and only if $\log|f(z)|$ has least harmonic majorant
+the Poisson integral of some finite measure on $\mathbb{T}$.
+\end{theorem}
+\end{frame}
+
+\begin{frame}[shrink=8]
+\begin{proof}
+If $\log|f(z)|$ has least harmonic majorant
+the Poisson integral of some finite measure on $\mathbb{T}$, i.e.
+$$\log|f(z)|\leq P[\mu]=\int P_z(\theta)d\mu(\theta)$$
+for some finite measure $\mu$, then we can show that
+\begin{equation*}
+  \log^+|f(z)|\leq \int P_z(\theta)d\mu^+(\theta)=P[\mu^+]
+\end{equation*}
+so $\log^+|f(z)|$ has a harmonic majorant, which implies $f\in N$.
+
+Conversely, for $f\in N$, then $\log^+|f(z)|$ is majorized by positive harmonic function, say $U(z)$. As
+$\log|f(z)|\leq \log^+|f(z)|$, $\log|f(z)|$ is clearly majorized by harmonic function. Set $u(z)$
+be its least harmonic majorant, then $u(z)\leq U(z)$. Write
+\begin{equation*}
+  u(z)=U(z)-(U(z)-u(z))
+\end{equation*}
+then $u(z)$ is the difference of two positive harmonic functions. By Herglotz's theorem \ref{Herglotz},
+we can write $u$ as Poisson integral of a finite measure.
+\end{proof}
 \end{frame}
 
 
@@ -407,6 +511,25 @@ The Stolz region $\Gamma_\alpha(\zeta)$ is formalized as a subset of $\C$
 \begin{lstlisting}[style=leancode]
 def stolzSetAt (ζ : ℂ) (α : ℝ) : Set ℂ := {z | ‖z‖ < 1 ∧ ‖ζ - z‖ < α * (1 - ‖z‖)}
 \end{lstlisting}
+For a fixed $\alpha$, the limit within $\Gamma_\alpha(\zeta)$ is an ordinary limit along a filter:
+\begin{lstlisting}[style=leancode]
+def HasNontangentialLimitWithin (f : ℂ → X) (α : ℝ) (ζ : ℂ) (L : X) : Prop :=
+  Tendsto f (𝓝[stolzSetAt ζ α] ζ) (𝓝 L)
+\end{lstlisting}
+The definition in the book then reads
+\lstinline[style=leancode]|∀ α > 1, HasNontangentialLimitWithin f α ζ L|.
+This is a family of limits, not a single one:
+\begin{itemize}
+  \item one fixed $\alpha$ is not enough: in general, convergence in $\Gamma_\alpha(\zeta)$ does not
+    imply convergence in a larger $\Gamma_\beta(\zeta)$;
+  \item there is no single filter, so a boundary value defined by \texttt{limUnder} depends on
+    $\alpha$, and its independence of $\alpha$ has to be proved separately;
+  \item every standard fact about limits (uniqueness, sums, products, composition) has to be
+    restated under $\forall\,\alpha$.
+\end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]
 Instead of quantifying over $\alpha$ in the definition, we package all Stolz regions into
 one \textbf{nontangential filter}, and a nontangential limit is a limit along this filter:
 \begin{lstlisting}[style=leancode]
@@ -496,6 +619,8 @@ Theorem~\ref{thm:singular_poisson_nontangential_zero} will get the desired resul
 
 \section{Blaschke Product}
 \begin{frame}{Boundary values of bounded analytic functions}
+Here's an important result telling us that all bounded analytic functions
+has a nontangential limit a.e.:
 \begin{lemma}\label{lem:bounded_analytic_boundary_value}
 Let $g\in H^\infty(\mathbb{D})$. Then $g$ has a nontangential limit $g^*(\zeta)$ at almost
 every $\zeta\in\mathbb{T}$, and $|g^*|\leq\|g\|_{H^\infty}$ almost everywhere.
@@ -505,60 +630,31 @@ If $f\in H^\infty(\D)$ and $f^*=0$ on a set of positive measure, then $f\equiv 0
 \end{corollary}
 \end{frame}
 
-\begin{frame}[shrink=5]{Blaschke product}
+\begin{frame}[fragile]
+\begin{remark}
+More generally, let $0<p\leq\infty$ and $g\in H^p(\mathbb{D})$. Then $g$ has a nontangential
+limit $g^*(\zeta)$ at almost every $\zeta\in\mathbb{T}$, $g^*\in L^p(\mathbb{T})$, and
+$\|g^*\|_{L^p}=\|g\|_{H^p}$. If $p<\infty$, then moreover $\|g_r-g^*\|_{L^p}\to 0$ as $r\to 1$.
+\end{remark}
+So above remark tells us that every Hardy function has a nontangential limit. 
+Later we will show that every Nevanlinna function has a nontangential limit.
+\end{frame}
+
+\begin{frame}{Blaschke condition}
+Recall that the first component of cannonical factorization of Nevanlinna
+functions is called \textbf{Blaschke product}, which records the information
+of zeros of it inside $\D$ including multiplicities. 
+
+Before defining Blaschke product, we first introduce \textbf{Blaschke's condition} for a
+sequence on $\D$:
 \begin{definition}
 Given a sequence $\{z_n\}$ on $\mathbb{D}$, we say that this sequence satisfies
-\textbf{Blaschke's condition} if $\sum (1-|z_n|)<\infty$. Given an analytic function $f$ on
+\textbf{Blaschke's condition} if 
+$$\sum (1-|z_n|)<\infty.$$
+Given an analytic function $f$ on
 $\mathbb{D}$, we say that $f$ satisfies \textbf{Blaschke's condition} if its
 zeros $\{z_n\}$ satisfy Blaschke's condition.
 \end{definition}
-
-\begin{theorem}\label{Blaschke condition from harmonic majorant}
-Let $f\not\equiv 0$ be an analytic function on $\mathbb{D}$ with zeros $\{z_n\}$. If
-$\log|f|$ has a harmonic majorant, then $f$ satisfies Blaschke's condition:
-\begin{equation*}
-  \sum(1-|z_n|)<\infty.
-\end{equation*}
-If moreover $f(0)\neq 0$ and $u$ is the least harmonic majorant of $\log|f|$, then
-\begin{equation*}
-  \sum(1-|z_n|)\leq u(0)-\log|f(0)|.
-\end{equation*}
-\end{theorem}
-\end{frame}
-
-\begin{frame}[shrink=5]
-\begin{theorem}\label{Blaschke product}
-Let $\{z_n\}$ be a sequence in $\mathbb{D}$ satisfying Blaschke's condition, and let $m$ be the
-number of $z_n$ equal to $0$. Then the \textbf{Blaschke product}
-\begin{equation}\label{eq:Blaschke product}
-  B(z)=z^m\prod_{|z_n|\neq 0}\left(-\frac{\overline{z_n}}{|z_n|}\right)
-  \frac{z-z_n}{1-\overline{z_n}z}
-\end{equation}
-converges on $\mathbb{D}$. The function $B$ is in $H^\infty(\mathbb{D})$ with $|B(z)|\leq 1$,
-and the zeros of $B$ are precisely the points $z_n$, each zero having multiplicity equal to
-the number of times it occurs in $\{z_n\}$. Moreover, $B$ has a nontangential limit
-$B^*(\zeta)$ at almost every $\zeta\in\mathbb{T}$, and $|B^*|=1$ almost everywhere on
-$\mathbb{T}$.
-\end{theorem}
-The convergence comes from the estimate, for
-$b_n(z)=-\frac{\overline{z_n}}{|z_n|}\frac{z-z_n}{1-\overline{z_n}z}$,
-\begin{equation*}
-  |1-b_n(z)|=\frac{|z_n+z|z_n||}{|z_n||1-\overline{z_n}z|}(1-|z_n|)
-  \leq\frac{1+|z|}{1-|z|}(1-|z_n|).
-\end{equation*}
-\end{frame}
-
-\begin{frame}
-Here's a characterization of Blaschke products in terms of harmonic majorants:
-\begin{theorem}\label{characterization of Blaschke products}
-Let $f\in H^\infty(\mathbb{D})$ with $\|f\|_{H^\infty}\leq 1$. The following are equivalent:
-\begin{itemize}
-  \item[(a)] $f(z)=\lambda B(z)$ where $\lambda$ is constant with $|\lambda|=1$ and $B$ is a
-  Blaschke product;
-  \item[(b)] $\lim_{r\rightarrow 1}\int \log |f(re^{i\theta})|d\theta/(2\pi)=0$;
-  \item[(c)] The least harmonic majorant of $\log |f|$ is 0.
-\end{itemize}
-\end{theorem}
 \end{frame}
 
 \begin{frame}[fragile]{Formalization of Blaschke condition}
@@ -572,13 +668,81 @@ def blaschkeSum (m : ℂ → ℕ∞) : ℝ≥0∞ :=
 
 def BlaschkeCondition (m : ℂ → ℕ∞) : Prop := blaschkeSum m < ∞
 \end{lstlisting}
-Theorem II.2.1 then reads:
+\end{frame}
+
+\begin{frame}[fragile]{Multiplicity functions and divisors}
+One can think of this multiplicity function as (effective) divisor of analytic (or in general, meromorphic) functions.
+\begin{definition}
+Let $U\subseteq\C$ be open.
+\begin{itemize}
+\item  A \textbf{divisor} on $U$ is a function $D:U\to\mathbb{Z}$ whose
+support is locally finite in $U$: every point of $U$ has a neighbourhood containing only finitely
+many points with $D\neq 0$;
+\item It is \textbf{effective} if $D\geq 0$.
+\end{itemize}
+ The \textbf{divisor} of a
+meromorphic function $f$ on $U$ is $\operatorname{div}f(z):=\operatorname{ord}_z f$, positive at
+zeros and negative at poles.
+\end{definition}
+In Mathlib, divisors on $U$ are \lstinline[style=leancode]|Function.locallyFinsuppWithin U ℤ|,
+the divisor of $f$ is \lstinline[style=leancode]|MeromorphicOn.divisor f U|, and $D$ is
+effective if and only if \lstinline[style=leancode]|0 ≤ D|.
+
+\end{frame}
+\begin{frame}
+  
+
+Although there is definition of divisor in Mathlib
+(\lstinline[style=leancode]|MeromorphicOn.divisor|), we do not use it: it is $\mathbb{Z}$-valued,
+since it also records poles, and it assigns $0$ at points where $f$ vanishes identically. Hence
+$f\equiv 0$ would satisfy the Blaschke condition trivially. With
+\lstinline[style=leancode]|analyticOrderAt f|, valued in $\mathbb{N}\cup\{\infty\}$, such a point
+has multiplicity $\infty$, and the Blaschke condition fails automatically.
+
+\end{frame}
+
+\begin{frame}
+\begin{theorem}\label{Blaschke condition from harmonic majorant}
+Let $f\not\equiv 0$ be an analytic function on $\mathbb{D}$ with zeros $\{z_n\}$. If
+$\log|f|$ has a harmonic majorant, then $f$ satisfies Blaschke's condition:
+\begin{equation*}
+  \sum(1-|z_n|)<\infty.
+\end{equation*}
+If moreover $f(0)\neq 0$ and $u$ is the least harmonic majorant of $\log|f|$, then
+\begin{equation*}
+  \sum(1-|z_n|)\leq u(0)-\log|f(0)|.
+\end{equation*}
+\end{theorem}
+\begin{remark}
+If $f\in N$ and $f\not\equiv 0$, then $\log|f|$ has a harmonic majorant (see
+Theorem~\ref{characterization of Nevanlinna using log |f|} above), so the zeros of $f$ satisfy
+Blaschke's condition. This is the first step towards factoring out the zeros of a Nevanlinna
+function by a Blaschke product.
+\end{remark}
+\end{frame}
+
+\begin{frame}[fragile]
+Theorem II.2.1 is formalized as:
 \begin{lstlisting}[style=leancode]
 theorem blaschkeCondition_of_hasHarmonicMajorant {f : ℂ → ℂ}
     (hf : AnalyticOnNhd ℂ f (ball 0 1)) (hf_ne : ∃ z ∈ ball 0 1, f z ≠ 0)
     (hmaj : HasHarmonicMajorant (logNormBot ∘ f) (ball 0 1)) :
     BlaschkeCondition (analyticOrderAt f)
 \end{lstlisting}
+Here \texttt{logNormBot} sends $z$ to $\log|z|\in$ \lstinline[style=leancode]|WithBot ℝ| and $0$ to
+$\bot=-\infty$, so \lstinline[style=leancode]|logNormBot ∘ f| is $\log|f|$, with value $-\infty$ at
+the zeros of $f$.
+\end{frame}
+
+\begin{frame}{Blaschke product}
+\begin{definition}
+Let $\{z_n\}$ be a sequence in $\mathbb{D}$ satisfying Blaschke's condition, and let $m$ be the
+number of $z_n$ equal to $0$. The \textbf{Blaschke product} of $\{z_n\}$ is
+\begin{equation}\label{eq:Blaschke product}
+  B(z)=z^m\prod_{|z_n|\neq 0}\left(-\frac{\overline{z_n}}{|z_n|}\right)
+  \frac{z-z_n}{1-\overline{z_n}z}
+\end{equation}
+\end{definition}
 \end{frame}
 
 \begin{frame}[fragile]{Formalization of Blaschke product}
@@ -602,6 +766,24 @@ The zero at the origin is accounted for by the power $w^{m(0)}$, as $z^m$ in
 (\ref{eq:Blaschke product}).
 \end{frame}
 
+\begin{frame}
+\begin{theorem}\label{Blaschke product}
+Let $\{z_n\}$ be a sequence in $\mathbb{D}$ satisfying Blaschke's condition. Then the
+Blaschke product (\ref{eq:Blaschke product})
+converges on $\mathbb{D}$. The function $B$ is in $H^\infty(\mathbb{D})$ with $|B(z)|\leq 1$,
+and the zeros of $B$ are precisely the points $z_n$, each zero having multiplicity equal to
+the number of times it occurs in $\{z_n\}$. Moreover, $B$ has a nontangential limit
+$B^*(\zeta)$ at almost every $\zeta\in\mathbb{T}$, and $|B^*|=1$ almost everywhere on
+$\mathbb{T}$.
+\end{theorem}
+The convergence comes from the estimate, for
+$b_n(z)=-\frac{\overline{z_n}}{|z_n|}\frac{z-z_n}{1-\overline{z_n}z}$,
+\begin{equation*}
+  |1-b_n(z)|=\frac{|z_n+z|z_n||}{|z_n||1-\overline{z_n}z|}(1-|z_n|)
+  \leq\frac{1+|z|}{1-|z|}(1-|z_n|).
+\end{equation*}
+\end{frame}
+
 \begin{frame}[fragile]
 Under the Blaschke condition, Theorem II.2.2 is formalized as:
 \begin{lstlisting}[style=leancode]
@@ -622,6 +804,19 @@ In particular, the zeros of $B$ are exactly the prescribed ones, with the prescr
 multiplicities.
 \end{frame}
 
+\begin{frame}
+Here's a characterization of Blaschke products in terms of harmonic majorants:
+\begin{theorem}\label{characterization of Blaschke products}
+Let $f\in H^\infty(\mathbb{D})$ with $\|f\|_{H^\infty}\leq 1$. The following are equivalent:
+\begin{itemize}
+  \item[(a)] $f(z)=\lambda B(z)$ where $\lambda$ is constant with $|\lambda|=1$ and $B$ is a
+  Blaschke product;
+  \item[(b)] $\lim_{r\rightarrow 1}\int \log |f(re^{i\theta})|d\theta/(2\pi)=0$;
+  \item[(c)] The least harmonic majorant of $\log |f|$ is 0.
+\end{itemize}
+\end{theorem}
+\end{frame}
+
 \begin{frame}[fragile]
 For Theorem II.2.4, we formalize (a)$\Rightarrow$(b) and (b)$\Leftrightarrow$(c):
 \begin{lstlisting}[style=leancode]
@@ -638,9 +833,6 @@ theorem tendsto_withBotRadialMean_logNormBot_iff_isLeastHarmonicMajorant_zero
     Tendsto (fun r => withBotRadialMean (logNormBot ∘ f) r) (𝓝[<] 1) (𝓝 0)
       ↔ IsLeastHarmonicMajorant 0 (logNormBot ∘ f) (ball 0 1)
 \end{lstlisting}
-Here \texttt{logNormBot} sends $z$ to $\log|z|\in$ \lstinline[style=leancode]|WithBot ℝ| and $0$ to
-$\bot=-\infty$, so \lstinline[style=leancode]|logNormBot ∘ f| is $\log|f|$, with value $-\infty$ at
-the zeros of $f$.
 \end{frame}
 
 
@@ -649,12 +841,7 @@ the zeros of $f$.
 \section{Boundary behavior of Nevanlinna functions}
 
 \begin{frame}{Boundary behavior of Nevanlinna functions}
-\begin{theorem}\label{characterization of Nevanlinna using log |f|}
-Let $f(z)$ be an analytic function on $\mathbb{D}$ s.t. $f\not\equiv 0$.
-Then $f\in N$ if and only if $\log|f(z)|$ has least harmonic majorant
-the Poisson integral of some finite measure on $\mathbb{T}$.
-\end{theorem}
-
+To study the boundary behavior of $f\in N$, we first divide out its zeros by a Blaschke product:
 \begin{lemma}\label{least harmonic majorant of log|f| for Nevanlinna f}
 Let $f\in N$ and $f\not\equiv 0$. Let $B$ be the Blaschke product formed from zeros of $f$. Then:
 \begin{itemize}
@@ -686,6 +873,49 @@ is 0, thus
 \end{equation*}
 which implies $u(z)=\log |g(z)|$. It's easy to check that $g\in N$ by definition.
 \end{proof}
+\end{frame}
+
+\begin{frame}[fragile]{Formalization of $f/B$}
+In Lean, division by zero is defined to be $0$. Since $f$ and $B$ vanish at the same points,
+the pointwise quotient \lstinline[style=leancode]|f / B| equals $0$ at the zeros of $f$,
+instead of the value of the analytic function $g=f/B$ there. We therefore fill in these
+removable singularities with Mathlib's \lstinline[style=leancode]|toMeromorphicNFOn|, the
+normal form of a meromorphic function on a set:
+\begin{lstlisting}[style=leancode]
+noncomputable def blaschkeQuotient (f : ℂ → ℂ) : ℂ → ℂ :=
+  fun z => if z ∈ unitDisc then
+    toMeromorphicNFOn (f / BlaschkeProduct (analyticOrderAt f)) unitDisc z else 0
+\end{lstlisting}
+As for \lstinline[style=leancode]|MemNevanlinnaDisc|, the function is extended by $0$
+outside $\D$.
+\end{frame}
+
+\begin{frame}[fragile]
+Lemma~\ref{least harmonic majorant of log|f| for Nevanlinna f} is formalized as follows, for
+\lstinline[style=leancode]|hf : MemNevanlinnaDisc f| and
+\lstinline[style=leancode]|hf_ne : ∃ z ∈ unitDisc, f z ≠ 0|, i.e.\ $f\not\equiv 0$:
+\begin{lstlisting}[style=leancode]
+theorem MemNevanlinnaDisc.blaschkeCondition :
+    BlaschkeCondition (analyticOrderAt f)
+
+theorem MemNevanlinnaDisc.memNevanlinnaDisc_blaschkeQuotient :
+    MemNevanlinnaDisc (blaschkeQuotient f)
+
+theorem MemNevanlinnaDisc.isLeastHarmonicMajorant_log_norm_blaschkeQuotient :
+    IsLeastHarmonicMajorant (fun z => Real.log ‖blaschkeQuotient f z‖)
+      (logNormBot ∘ f) unitDisc
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]
+Along the way we also get that $f=Bg$ and that $g$ has no zeros in $\D$:
+\begin{lstlisting}[style=leancode]
+theorem MemNevanlinnaDisc.eq_blaschkeProduct_mul_blaschkeQuotient :
+    ∀ z ∈ unitDisc, f z = BlaschkeProduct (analyticOrderAt f) z * blaschkeQuotient f z
+
+theorem MemNevanlinnaDisc.blaschkeQuotient_ne_zero :
+    ∀ z ∈ unitDisc, blaschkeQuotient f z ≠ 0
+\end{lstlisting}
 \end{frame}
 
 \begin{frame}
@@ -1156,6 +1386,19 @@ Together with uniqueness, \texttt{canonicalData} is the map
   f\longmapsto (C,\ \text{zeros of }f,\ \log|f^*|,\ \mu_1,\ \mu_2)
 \end{equation*}
 realizing the canonical factorization theorem.
+\end{frame}
+
+\begin{frame}[fragile]
+\textbf{Converse.} Canonical data reassembles to a Nevanlinna function:
+\begin{lstlisting}[style=leancode]
+theorem CanonicalData.memNevanlinnaDisc_indicator_toFun
+    (d : CanonicalData) (hm : BlaschkeCondition d.zeros)
+    (hk : Integrable d.logModulus (circleMeasure 0 1))
+    [IsFiniteMeasure d.μ₁] [IsFiniteMeasure d.μ₂]
+    (h₁ : d.μ₁ (Metric.sphere 0 1)ᶜ = 0) (h₂ : d.μ₂ (Metric.sphere 0 1)ᶜ = 0)
+    (h₁σ : d.μ₁ ⟂ₘ circleMeasure 0 1) (h₂σ : d.μ₂ ⟂ₘ circleMeasure 0 1) :
+    MemNevanlinnaDisc (unitDisc.indicator d.toFun)
+\end{lstlisting}
 \end{frame}
 
 \end{document}

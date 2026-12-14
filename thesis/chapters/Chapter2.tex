@@ -270,7 +270,23 @@ Then $f\in N$ if and only if $\log|f(z)|$ has least harmonic majorant
 the Poisson integral of some finite measure on $\mathbb{T}$.
 \end{theorem}
 \begin{proof}
+If $\log|f(z)|$ has least harmonic majorant
+the Poisson integral of some finite measure on $\mathbb{T}$, i.e. 
+$$\log|f(z)|\leq P[\mu]=\int P_z(\theta)d\mu(\theta)$$
+for some finite measure $\mu$, then we can show that 
+\begin{equation*}
+  \log^+|f(z)|\leq \int P_z(\theta)d\mu^+(\theta)=P[\mu^+]
+\end{equation*}
+so $\log^+|f(z)|$ has a harmonic majorant, which implies $f\in N$.
 
+Conversely, for $f\in N$, then $\log^+|f(z)|$ is majorized by positive harmonic function, say $U(z)$. As 
+$\log|f(z)|\leq \log^+|f(z)|$, $\log|f(z)|$ is clearly majorized by harmonic function. Set $u(z)$
+be its least harmonic majorant, then $u(z)\leq U(z)$. Write 
+\begin{equation*}
+  u(z)=U(z)-(U(z)-u(z))
+\end{equation*}
+then $u(z)$ is the difference of two positive harmonic functions. By Herglotz's theorem \ref{Characterization of Poisson integrals}, 
+we can write $u$ as Poisson integral of a finite measure.
 \end{proof}
 
 

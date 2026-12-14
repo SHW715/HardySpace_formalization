@@ -64,6 +64,16 @@ theorem AnalyticOnNhd.eqOn_of_mul_eqOn {h G G' : ℂ → ℂ} {U : Set ℂ}
   exact fun z hz => sub_eq_zero.mp
     ((hG.sub hG').eqOn_zero_of_preconnected_of_frequently_eq_zero hU hz₀ hfreq hz)
 
+/-- If the total variations of two signed measures vanish on a measurable set, so does that of
+their sum. -/
+theorem MeasureTheory.SignedMeasure.totalVariation_add_apply_eq_zero {α : Type*}
+    [MeasurableSpace α] {s t : SignedMeasure α} {S : Set α} (hS : MeasurableSet S)
+    (hs : s.totalVariation S = 0) (ht : t.totalVariation S = 0) :
+    (s + t).totalVariation S = 0 := by
+  rw [totalVariation_apply_eq_zero_iff_forall hS] at hs ht ⊢
+  intro A hA hAm
+  rw [add_apply, hs A hA hAm, ht A hA hAm, add_zero]
+
 namespace Nevanlinna
 
 /-! ### The factors as functions of `f` -/
@@ -233,6 +243,16 @@ theorem unimodularConstant_outerFunction {k : ℂ → ℝ} (hk : Integrable k (c
   refine unimodularConstant_eq_one_of_eq_pos (Real.exp_pos (∫ ζ, k ζ ∂circleMeasure 0 1)) ?_
   rw [han.meromorphicTrailingCoeffAt_of_ne_zero (outerFunction_ne_zero k 0), outerFunction_zero]
 
+/-- `c O_k` has unimodular constant `c`, since `O_k(0) > 0`. -/
+theorem unimodularConstant_const_mul_outerFunction {c : ℂ} (hc : ‖c‖ = 1) {k : ℂ → ℝ}
+    (hk : Integrable k (circleMeasure 0 1)) :
+    unimodularConstant (fun z => c * outerFunction k z) = c := by
+  have hO : MeromorphicAt (outerFunction k) 0 :=
+    ((Metric.isOpen_ball.analyticOn_iff_analyticOnNhd.mp (analyticOn_outerFunction hk)) 0
+      (Metric.mem_ball_self one_pos)).meromorphicAt
+  rw [unimodularConstant_mul analyticAt_const.meromorphicAt hO, unimodularConstant_const hc,
+    unimodularConstant_outerFunction hk, mul_one]
+
 /-- `S_μ(0) = e^{-μ(T)} > 0`. -/
 theorem unimodularConstant_singularFunction {μ : Measure ℂ} [IsFiniteMeasure μ]
     (hμ : μ (Metric.sphere 0 1)ᶜ = 0) : unimodularConstant (singularFunction μ) = 1 := by
@@ -272,6 +292,65 @@ theorem log_norm_outerFunction_mul_singularFunction_div {k : ℂ → ℝ}
     poissonIntegral_toSignedMeasure_sub hρ₂ hρ₁ hz]
   ring
 
+/-- `G S_{ρ₁} / S_{ρ₂}` is analytic on the disc for `G` outer. -/
+theorem _root_.IsOuterFunction.analyticOnNhd_mul_singularFunction_div {G : ℂ → ℂ}
+    (hG : IsOuterFunction G) {ρ₁ ρ₂ : Measure ℂ} [IsFiniteMeasure ρ₁] [IsFiniteMeasure ρ₂]
+    (hρ₁ : ρ₁ (Metric.sphere 0 1)ᶜ = 0) (hρ₂ : ρ₂ (Metric.sphere 0 1)ᶜ = 0) :
+    AnalyticOnNhd ℂ (fun z => G z * singularFunction ρ₁ z / singularFunction ρ₂ z) unitDisc :=
+  Metric.isOpen_ball.analyticOn_iff_analyticOnNhd.mp
+    ((hG.analyticOn.mul (analyticOn_singularFunction hρ₁)).div
+      (analyticOn_singularFunction hρ₂) fun z _ => singularFunction_ne_zero ρ₂ z)
+
+/-- `log |G S_{ρ₁} / S_{ρ₂}| = P[k dσ + (ρ₂ - ρ₁)]` on the disc for `G = c O_k` outer. -/
+theorem _root_.IsOuterFunction.exists_log_norm_mul_singularFunction_div {G : ℂ → ℂ}
+    (hG : IsOuterFunction G) {ρ₁ ρ₂ : Measure ℂ} [IsFiniteMeasure ρ₁] [IsFiniteMeasure ρ₂]
+    (hρ₁ : ρ₁ (Metric.sphere 0 1)ᶜ = 0) (hρ₂ : ρ₂ (Metric.sphere 0 1)ᶜ = 0) :
+    ∃ k : ℂ → ℝ, Integrable k (circleMeasure 0 1) ∧ ∀ z ∈ unitDisc,
+      Real.log ‖G z * singularFunction ρ₁ z / singularFunction ρ₂ z‖ =
+        P[0; k ∂ᵥ circleMeasure 0 1 + (ρ₂.toSignedMeasure - ρ₁.toSignedMeasure)] z := by
+  obtain ⟨k, hk, c, hc, hGc⟩ := hG
+  refine ⟨k, hk, fun z hz => ?_⟩
+  rw [hGc z hz, mul_assoc, mul_div_assoc, norm_mul, hc, one_mul]
+  exact log_norm_outerFunction_mul_singularFunction_div hk hρ₁ hρ₂ hz
+
+/-- `k dσ + (ρ₂ - ρ₁)` is carried by the unit circle. -/
+theorem totalVariation_withDensityᵥ_add_toSignedMeasure_sub_compl_sphere (k : ℂ → ℝ)
+    {ρ₁ ρ₂ : Measure ℂ} [IsFiniteMeasure ρ₁] [IsFiniteMeasure ρ₂]
+    (hρ₁ : ρ₁ (Metric.sphere 0 1)ᶜ = 0) (hρ₂ : ρ₂ (Metric.sphere 0 1)ᶜ = 0) :
+    SignedMeasure.totalVariation
+      (k ∂ᵥ circleMeasure 0 1 + (ρ₂.toSignedMeasure - ρ₁.toSignedMeasure))
+      (Metric.sphere 0 1)ᶜ = 0 :=
+  have hS : MeasurableSet (Metric.sphere (0 : ℂ) 1)ᶜ := Metric.isClosed_sphere.measurableSet.compl
+  SignedMeasure.totalVariation_add_apply_eq_zero hS
+    (SignedMeasure.totalVariation_withDensityᵥ_apply_eq_zero hS
+      (circleMeasure_compl_sphere zero_le_one))
+    (totalVariation_toSignedMeasure_sub_eq_zero hρ₂ hρ₁)
+
+/-- If `k dσ + (ν₂ - ν₁) = k' dσ + (μ₂ - μ₁)` with all four measures singular to arclength,
+`ν₁ ⟂ ν₂` and `μ₁ ⟂ μ₂`, then `ν₁ = μ₁` and `ν₂ = μ₂`: by uniqueness of the Lebesgue decomposition
+the singular parts `ν₂ - ν₁` and `μ₂ - μ₁` agree, and by uniqueness of the Jordan decomposition so
+do their parts. -/
+theorem eq_of_withDensityᵥ_add_toSignedMeasure_sub_eq {ν₁ ν₂ μ₁ μ₂ : Measure ℂ}
+    [IsFiniteMeasure ν₁] [IsFiniteMeasure ν₂] [IsFiniteMeasure μ₁] [IsFiniteMeasure μ₂]
+    {k k' : ℂ → ℝ} (hν : ν₁ ⟂ₘ ν₂) (hμ : μ₁ ⟂ₘ μ₂)
+    (hν₁σ : ν₁ ⟂ₘ circleMeasure 0 1) (hν₂σ : ν₂ ⟂ₘ circleMeasure 0 1)
+    (hμ₁σ : μ₁ ⟂ₘ circleMeasure 0 1) (hμ₂σ : μ₂ ⟂ₘ circleMeasure 0 1)
+    (h : k ∂ᵥ circleMeasure 0 1 + (ν₂.toSignedMeasure - ν₁.toSignedMeasure) =
+      k' ∂ᵥ circleMeasure 0 1 + (μ₂.toSignedMeasure - μ₁.toSignedMeasure)) :
+    ν₁ = μ₁ ∧ ν₂ = μ₂ := by
+  let jν : JordanDecomposition ℂ := { posPart := ν₂, negPart := ν₁, mutuallySingular := hν.symm }
+  let jμ : JordanDecomposition ℂ := { posPart := μ₂, negPart := μ₁, mutuallySingular := hμ.symm }
+  have hsing : ∀ j : JordanDecomposition ℂ, j.posPart ⟂ₘ circleMeasure 0 1 →
+      j.negPart ⟂ₘ circleMeasure 0 1 →
+      j.toSignedMeasure ⟂ᵥ (circleMeasure 0 1).toENNRealVectorMeasure := fun j hp hn =>
+    SignedMeasure.mutuallySingular_toENNRealVectorMeasure_iff.mpr
+      (by rw [JordanDecomposition.toJordanDecomposition_toSignedMeasure]; exact ⟨hp, hn⟩)
+  have hjj : jν = jμ := JordanDecomposition.toSignedMeasure_injective <|
+    (SignedMeasure.eq_singularPart _ k (hsing jν hν₂σ hν₁σ) (add_comm _ _)).trans
+      ((congrArg (SignedMeasure.singularPart · (circleMeasure 0 1)) h).trans
+        (SignedMeasure.eq_singularPart _ k' (hsing jμ hμ₂σ hμ₁σ) (add_comm _ _)).symm)
+  exact ⟨congrArg JordanDecomposition.negPart hjj, congrArg JordanDecomposition.posPart hjj⟩
+
 end Properties
 
 /-! ### Garnett II.5.5 with explicit factors -/
@@ -281,12 +360,7 @@ section Factorization
 variable {f : ℂ → ℂ}
 
 /-- **Garnett II.5.5 (existence).** A nonzero Nevanlinna function is the product of its canonical
-factors on the disc: `f = C * B * O * S₁ / S₂`.
-
-The argument follows Garnett: `f = B g` (II.5.2), `log |g| = P[log |f*| dσ + μ_s]` by (5.3), so
-`|g| = |O S₁ / S₂|`. Garnett takes a single-valued `log g`; here instead `g / (O S₁ / S₂)` has
-modulus one, hence is a unimodular constant by the maximum modulus principle. Comparing leading
-coefficients at `0` identifies that constant with `unimodularConstant f`. -/
+factors on the disc: `f = C * B * O * S₁ / S₂`. -/
 theorem MemNevanlinnaDisc.eq_canonicalFactorization (hf : MemNevanlinnaDisc f)
     (hf_ne : ∃ z ∈ unitDisc, f z ≠ 0) :
     ∀ z ∈ unitDisc, f z = unimodularConstant f * BlaschkeProduct (analyticOrderAt f) z *
@@ -323,8 +397,8 @@ theorem MemNevanlinnaDisc.eq_canonicalFactorization (hf : MemNevanlinnaDisc f)
     fun z => div_ne_zero (mul_ne_zero (outerFunction_ne_zero k z)
       (singularFunction_ne_zero μ₁ z)) (singularFunction_ne_zero μ₂ z)
   have hQ_an : AnalyticOn ℂ Q unitDisc :=
-    ((analyticOn_outerFunction hk).mul (analyticOn_singularFunction hcirc₁)).div
-      (analyticOn_singularFunction hcirc₂) fun z _ => singularFunction_ne_zero μ₂ z
+    ((isOuterFunction_outerFunction hk).analyticOnNhd_mul_singularFunction_div
+      hcirc₁ hcirc₂).analyticOn
   have hμs_eq : μs = μ₂.toSignedMeasure - μ₁.toSignedMeasure :=
     (SignedMeasure.toSignedMeasure_toJordanDecomposition μs).symm
   have hnorm : ∀ z ∈ unitDisc, ‖g z‖ = ‖Q z‖ := fun z hz => by
@@ -398,72 +472,27 @@ theorem MemNevanlinnaDisc.canonicalFactorization_unique (hf : MemNevanlinnaDisc 
   have hμ₂σ : μ₂ ⟂ₘ circleMeasure 0 1 := singularMeasure₂_mutuallySingular_circleMeasure f
   have hμ : μ₁ ⟂ₘ μ₂ := singularMeasure₁_mutuallySingular_singularMeasure₂ f
   have h0 : (0 : ℂ) ∈ unitDisc := Metric.mem_ball_self one_pos
-  have hS : MeasurableSet (Metric.sphere (0 : ℂ) 1)ᶜ := Metric.isClosed_sphere.measurableSet.compl
-  have hσ : circleMeasure 0 1 (Metric.sphere 0 1)ᶜ = 0 := circleMeasure_compl_sphere zero_le_one
-  have hGan : ∀ (G : ℂ → ℂ) (ρ₁ ρ₂ : Measure ℂ) [IsFiniteMeasure ρ₁] [IsFiniteMeasure ρ₂],
-      IsOuterFunction G → ρ₁ (Metric.sphere 0 1)ᶜ = 0 → ρ₂ (Metric.sphere 0 1)ᶜ = 0 →
-      AnalyticOnNhd ℂ (fun z => G z * singularFunction ρ₁ z / singularFunction ρ₂ z)
-        unitDisc := by
-    intro G ρ₁ ρ₂ _ _ hG hρ₁ hρ₂
-    exact Metric.isOpen_ball.analyticOn_iff_analyticOnNhd.mp
-      ((hG.analyticOn.mul (analyticOn_singularFunction hρ₁)).div
-        (analyticOn_singularFunction hρ₂) fun z _ => singularFunction_ne_zero ρ₂ z)
   -- Cancel `B`, whose zeros are isolated, from `B G = f = B G'`.
   have hG : ∀ z ∈ unitDisc, F z * singularFunction ν₁ z / singularFunction ν₂ z =
       F' z * singularFunction μ₁ z / singularFunction μ₂ z :=
     AnalyticOnNhd.eqOn_of_mul_eqOn (convex_ball (0 : ℂ) 1).isPreconnected Metric.isOpen_ball h0
-      (hGan F ν₁ ν₂ hF hν₁ hν₂) (hGan F' μ₁ μ₂ hF' hμ₁ hμ₂)
+      (hF.analyticOnNhd_mul_singularFunction_div hν₁ hν₂)
+      (hF'.analyticOnNhd_mul_singularFunction_div hμ₁ hμ₂)
       (hB.eventually_ne_zero_blaschkeProduct h0)
       fun z hz => by linear_combination (heq z hz).symm.trans (heq' z hz)
   -- `log |G| = P[k dσ + ν₂ - ν₁]` and `log |G'| = P[k' dσ + μ₂ - μ₁]`, so the measures agree.
-  have hlogG : ∀ (G : ℂ → ℂ) (ρ₁ ρ₂ : Measure ℂ) [IsFiniteMeasure ρ₁]
-      [IsFiniteMeasure ρ₂], IsOuterFunction G → ρ₁ (Metric.sphere 0 1)ᶜ = 0 →
-      ρ₂ (Metric.sphere 0 1)ᶜ = 0 → ∃ l : ℂ → ℝ, ∀ z ∈ unitDisc,
-        Real.log ‖G z * singularFunction ρ₁ z / singularFunction ρ₂ z‖ =
-          P[0; l ∂ᵥ circleMeasure 0 1 + (ρ₂.toSignedMeasure - ρ₁.toSignedMeasure)] z := by
-    intro G ρ₁ ρ₂ _ _ hG hρ₁ hρ₂
-    obtain ⟨l, hl, c, hc, hGc⟩ := hG
-    refine ⟨l, fun z hz => ?_⟩
-    rw [hGc z hz, mul_assoc, mul_div_assoc, norm_mul, hc, one_mul]
-    exact log_norm_outerFunction_mul_singularFunction_div hl hρ₁ hρ₂ hz
-  obtain ⟨k, hlog⟩ := hlogG F ν₁ ν₂ hF hν₁ hν₂
-  obtain ⟨k', hlog'⟩ := hlogG F' μ₁ μ₂ hF' hμ₁ hμ₂
-  have hcarried : ∀ (l : ℂ → ℝ) (ρ₁ ρ₂ : Measure ℂ) [IsFiniteMeasure ρ₁] [IsFiniteMeasure ρ₂],
-      ρ₁ (Metric.sphere 0 1)ᶜ = 0 → ρ₂ (Metric.sphere 0 1)ᶜ = 0 →
-      SignedMeasure.totalVariation
-        (l ∂ᵥ circleMeasure 0 1 + (ρ₂.toSignedMeasure - ρ₁.toSignedMeasure))
-        (Metric.sphere 0 1)ᶜ = 0 := by
-    intro l ρ₁ ρ₂ _ _ hρ₁ hρ₂
-    have hd := (SignedMeasure.totalVariation_apply_eq_zero_iff_forall hS).mp
-      (SignedMeasure.totalVariation_withDensityᵥ_apply_eq_zero (f := l) hS hσ)
-    have hm := (SignedMeasure.totalVariation_apply_eq_zero_iff_forall hS).mp
-      (totalVariation_toSignedMeasure_sub_eq_zero hρ₂ hρ₁)
-    refine (SignedMeasure.totalVariation_apply_eq_zero_iff_forall hS).mpr fun A hA hAm => ?_
-    rw [add_apply, hd A hA hAm, hm A hA hAm, add_zero]
+  obtain ⟨k, -, hlog⟩ := hF.exists_log_norm_mul_singularFunction_div hν₁ hν₂
+  obtain ⟨k', -, hlog'⟩ := hF'.exists_log_norm_mul_singularFunction_div hμ₁ hμ₂
   have hmeas : k ∂ᵥ circleMeasure 0 1 + (ν₂.toSignedMeasure - ν₁.toSignedMeasure) =
       k' ∂ᵥ circleMeasure 0 1 + (μ₂.toSignedMeasure - μ₁.toSignedMeasure) :=
     eq_of_eqOn_poissonIntegral one_pos
-      (hcarried k ν₁ ν₂ hν₁ hν₂) (hcarried k' μ₁ μ₂ hμ₁ hμ₂)
+      (totalVariation_withDensityᵥ_add_toSignedMeasure_sub_compl_sphere k hν₁ hν₂)
+      (totalVariation_withDensityᵥ_add_toSignedMeasure_sub_compl_sphere k' hμ₁ hμ₂)
       fun z hz => by rw [← hlog z hz, ← hlog' z hz, hG z hz]
-  -- The singular parts `ν₂ - ν₁` and `μ₂ - μ₁` are the signed measures of the Jordan
-  -- decompositions `(ν₂, ν₁)` and `(μ₂, μ₁)`; Lebesgue uniqueness identifies them.
-  let jν : JordanDecomposition ℂ :=
-    { posPart := ν₂, negPart := ν₁, mutuallySingular := hν.symm }
-  let jμ : JordanDecomposition ℂ :=
-    { posPart := μ₂, negPart := μ₁, mutuallySingular := hμ.symm }
-  have hsing : ∀ j : JordanDecomposition ℂ, j.posPart ⟂ₘ circleMeasure 0 1 →
-      j.negPart ⟂ₘ circleMeasure 0 1 →
-      j.toSignedMeasure ⟂ᵥ (circleMeasure 0 1).toENNRealVectorMeasure := fun j hp hn =>
-    SignedMeasure.mutuallySingular_toENNRealVectorMeasure_iff.mpr
-      (by rw [JordanDecomposition.toJordanDecomposition_toSignedMeasure]; exact ⟨hp, hn⟩)
-  have hj : jν.toSignedMeasure = jμ.toSignedMeasure :=
-    (SignedMeasure.eq_singularPart _ k (hsing jν hν₂σ hν₁σ) (add_comm _ _)).trans
-      ((congrArg (SignedMeasure.singularPart · (circleMeasure 0 1)) hmeas).trans
-        (SignedMeasure.eq_singularPart _ k' (hsing jμ hμ₂σ hμ₁σ) (add_comm _ _)).symm)
-  -- Jordan uniqueness gives `νⱼ = μⱼ`; dividing out the common singular factors gives `F = F'`.
-  have hjj := JordanDecomposition.toSignedMeasure_injective hj
-  have h₂ : ν₂ = μ₂ := congrArg JordanDecomposition.posPart hjj
-  have h₁ : ν₁ = μ₁ := congrArg JordanDecomposition.negPart hjj
+  -- Uniqueness of the Lebesgue and Jordan decompositions gives `νⱼ = μⱼ`; dividing out the
+  -- common singular factors gives `F = F'`.
+  obtain ⟨h₁, h₂⟩ := eq_of_withDensityᵥ_add_toSignedMeasure_sub_eq
+    hν hμ hν₁σ hν₂σ hμ₁σ hμ₂σ hmeas
   refine ⟨h₁, h₂, fun z hz => ?_⟩
   have hs : singularFunction μ₁ z / singularFunction μ₂ z ≠ 0 :=
     div_ne_zero (singularFunction_ne_zero μ₁ z) (singularFunction_ne_zero μ₂ z)
@@ -507,14 +536,11 @@ theorem MemNevanlinnaDisc.toFun_canonicalData {f : ℂ → ℂ} (hf : MemNevanli
     (hf_ne : ∃ z ∈ unitDisc, f z ≠ 0) : ∀ z ∈ unitDisc, (canonicalData f).toFun z = f z :=
   fun z hz => (hf.eq_canonicalFactorization hf_ne z hz).symm
 
-/-- **Garnett II.5.5 (converse).** Every function of the form (5.10) is in `N`: canonical data with
-`m` satisfying the Blaschke condition, `k` integrable, and `μ₁, μ₂` finite, carried by the unit
-circle and singular to arclength reassembles, extended by zero outside the disc, to a Nevanlinna
-function. The constant need not be unimodular, and `μ₁, μ₂` need not be mutually singular.
+/-- **Garnett II.5.5 (converse).** Functions of the form (5.10), extended by zero outside the disc,
+are in `N`. The constant need not be unimodular, nor `μ₁ ⟂ μ₂`.
 
-Garnett majorizes `log |f|` by a Poisson integral and applies Theorem 5.1. Here instead each factor
-lies in `N` (`B, S₁ ∈ H^∞`, `O_k ∈ N`, and `1 / S₂ ∈ N` since `S₂` has no zeros), and `N` is closed
-under scalar multiplication and products. -/
+Instead of Garnett's Poisson majorant and Theorem 5.1: each factor is in `N` (`1 / S₂` since `S₂`
+has no zeros), and `N` is closed under products and scalars. -/
 theorem CanonicalData.memNevanlinnaDisc_indicator_toFun (d : CanonicalData)
     (hm : BlaschkeCondition d.zeros) (hk : Integrable d.logModulus (circleMeasure 0 1))
     [IsFiniteMeasure d.μ₁] [IsFiniteMeasure d.μ₂]
@@ -548,11 +574,8 @@ theorem CanonicalData.memNevanlinnaDisc_indicator_toFun (d : CanonicalData)
 
 /-! ### Canonical factorization -/
 
-/-- `IsCanonicalFactorization f d` asserts that `f = C * B_m * O_k * S_{μ₁} / S_{μ₂}` on the disc
-is a canonical factorization in the sense of Garnett II.5.5, formula (5.10): the constant is
-unimodular, the multiplicities satisfy the Blaschke condition, the boundary log-modulus is
-integrable, and `μ₁, μ₂` are finite positive measures carried by the unit circle, singular to
-arclength and to each other. Values of `f` outside the disc are unrestricted. -/
+/-- `f = C * B_m * O_k * S_{μ₁} / S_{μ₂}` on the disc is a canonical factorization in the sense of
+Garnett II.5.5, formula (5.10). Values of `f` outside the disc are unrestricted. -/
 structure IsCanonicalFactorization (f : ℂ → ℂ) (d : CanonicalData) : Prop where
   norm_const : ‖d.const‖ = 1
   blaschkeCondition : BlaschkeCondition d.zeros
@@ -565,15 +588,6 @@ structure IsCanonicalFactorization (f : ℂ → ℂ) (d : CanonicalData) : Prop 
   mutuallySingular_circleMeasure₂ : d.μ₂ ⟂ₘ circleMeasure 0 1
   mutuallySingular : d.μ₁ ⟂ₘ d.μ₂
   eqOn : ∀ z ∈ unitDisc, f z = d.toFun z
-
-/-- A Blaschke product only depends on the multiplicities in the disc. -/
-theorem blaschkeProduct_congr {m m' : ℂ → ℕ∞} (h : ∀ a ∈ Metric.ball (0 : ℂ) 1, m a = m' a) :
-    BlaschkeProduct m = BlaschkeProduct m' := by
-  have h0 := h 0 (Metric.mem_ball_self one_pos)
-  have hfac : ∀ a : Metric.ball (0 : ℂ) 1, blaschkeProductFactor m a = blaschkeProductFactor m' a :=
-    fun a => by simp only [blaschkeProductFactor, h a a.2]
-  funext w
-  simp only [BlaschkeProduct, h0, hfac]
 
 /-- **Garnett II.5.5 (existence).** A nonzero Nevanlinna function has the canonical factorization
 given by its canonical data. -/
@@ -603,14 +617,11 @@ theorem IsCanonicalFactorization.memNevanlinnaDisc_indicator {f : ℂ → ℂ} {
     h.measure_compl_sphere₁ h.measure_compl_sphere₂ h.mutuallySingular_circleMeasure₁
     h.mutuallySingular_circleMeasure₂
 
-/-- A canonical factorization of a Nevanlinna function `f` is given by the canonical data of `f`:
-the constant and the singular measures agree, the multiplicities agree in the disc, and the
-boundary log-modulus agrees almost everywhere.
+/-- A canonical factorization of `f ∈ N` has the canonical data of `f`: multiplicities agree in the
+disc, log-moduli almost everywhere, the rest exactly.
 
-The proof reduces to `canonicalFactorization_unique` with the outer function `C * O_k`: this
-identifies the singular measures and gives `C * O_k = C_f * O_{log |f*|}`. Comparing unimodular
-constants gives `C = C_f`, hence `O_k = O_{log |f*|}`, and comparing the Poisson integrals of the
-log-moduli gives `k = log |f*|` almost everywhere. -/
+By `canonicalFactorization_unique` with outer function `C * O_k`, then comparing unimodular
+constants (`C = C_f`) and Poisson integrals (`k = log |f*|` a.e.). -/
 theorem IsCanonicalFactorization.canonicalData_eq {f : ℂ → ℂ} {d : CanonicalData}
     (h : IsCanonicalFactorization f d) (hf : MemNevanlinnaDisc f) :
     (canonicalData f).const = d.const ∧
@@ -632,11 +643,10 @@ theorem IsCanonicalFactorization.canonicalData_eq {f : ℂ → ℂ} {d : Canonic
       (singularFunction_ne_zero _ z)) (singularFunction_ne_zero _ z)
   have hG_an : AnalyticOnNhd ℂ G unitDisc := by
     rw [show G = _ from funext hG]
-    exact Metric.isOpen_ball.analyticOn_iff_analyticOnNhd.mp
-      (((analyticOn_const.mul (analyticOn_outerFunction hk)).mul
-        (analyticOn_singularFunction h.measure_compl_sphere₁)).div
-        (analyticOn_singularFunction h.measure_compl_sphere₂)
-        fun z _ => singularFunction_ne_zero _ z)
+    exact IsOuterFunction.analyticOnNhd_mul_singularFunction_div
+      (G := fun z => d.const * outerFunction d.logModulus z)
+      ⟨d.logModulus, hk, d.const, h.norm_const, fun _ _ => rfl⟩
+      h.measure_compl_sphere₁ h.measure_compl_sphere₂
   have hfBG : ∀ z ∈ unitDisc, f z = (BlaschkeProduct d.zeros * G) z := fun z hz => by
     rw [h.eqOn z hz, Pi.mul_apply, hG, CanonicalData.toFun]
     ring
@@ -664,46 +674,25 @@ theorem IsCanonicalFactorization.canonicalData_eq {f : ℂ → ℂ} {d : Canonic
       ring)
   -- Comparing unimodular constants in `C * O_k = C_f * O_{log |f*|}` gives `C = C_f`.
   have hk' := hf.integrable_log_norm_boundaryValue hf_ne
-  have hO0 : MeromorphicAt (outerFunction d.logModulus) 0 :=
-    ((Metric.isOpen_ball.analyticOn_iff_analyticOnNhd.mp (analyticOn_outerFunction hk)) 0
-      h0).meromorphicAt
-  have hO0' : MeromorphicAt (outerFactor f) 0 :=
-    ((Metric.isOpen_ball.analyticOn_iff_analyticOnNhd.mp (analyticOn_outerFunction hk')) 0
-      h0).meromorphicAt
-  have hOu : unimodularConstant (outerFactor f) = 1 := unimodularConstant_outerFunction hk'
   have hC : unimodularConstant f = d.const := by
     have hCO := unimodularConstant_congr (f := fun z => d.const * outerFunction d.logModulus z)
       (g := fun z => unimodularConstant f * outerFactor f z)
       (Filter.eventually_of_mem (nhdsWithin_le_nhds (Metric.isOpen_ball.mem_nhds h0)) hF)
-    rw [unimodularConstant_mul analyticAt_const.meromorphicAt hO0,
-      unimodularConstant_mul analyticAt_const.meromorphicAt hO0',
-      unimodularConstant_const h.norm_const,
-      unimodularConstant_const (hf.norm_unimodularConstant hf_ne),
-      unimodularConstant_outerFunction hk, hOu, mul_one, mul_one] at hCO
-    exact hCO.symm
+    rw [unimodularConstant_const_mul_outerFunction h.norm_const hk] at hCO
+    exact (hCO.trans
+      (unimodularConstant_const_mul_outerFunction (hf.norm_unimodularConstant hf_ne) hk')).symm
   -- Hence `O_k = O_{log |f*|}`, and comparing `log |O|` gives `k = log |f*|` almost everywhere.
   have hO : ∀ z ∈ unitDisc, outerFunction d.logModulus z = outerFactor f z := fun z hz => by
     have hFz := hF z hz
     rw [hC] at hFz
     exact mul_left_cancel₀ hc0 hFz
-  have hS : MeasurableSet (Metric.sphere (0 : ℂ) 1)ᶜ := Metric.isClosed_sphere.measurableSet.compl
-  have hσ : circleMeasure 0 1 (Metric.sphere 0 1)ᶜ = 0 := circleMeasure_compl_sphere zero_le_one
-  have hdens : (fun ζ => Real.log ‖boundaryValue f ζ‖) ∂ᵥ circleMeasure 0 1 =
-      d.logModulus ∂ᵥ circleMeasure 0 1 :=
-    eq_of_eqOn_poissonIntegral one_pos
-      (SignedMeasure.totalVariation_withDensityᵥ_apply_eq_zero hS hσ)
-      (SignedMeasure.totalVariation_withDensityᵥ_apply_eq_zero hS hσ) fun z hz => by
-        rw [← log_norm_outerFunction hk' hz, ← log_norm_outerFunction hk hz, hO z hz]
-        rfl
-  exact ⟨hC, hzeros, hk'.ae_eq_of_withDensityᵥ_eq hk hdens, h₁.symm, h₂.symm⟩
+  exact ⟨hC, hzeros, ae_eq_of_eqOn_outerFunction hk' hk fun z hz => (hO z hz).symm,
+    h₁.symm, h₂.symm⟩
 
-/-- **Garnett II.5.5 (uniqueness).** Two canonical factorizations of the same function agree: the
-constants and the singular measures are equal, the multiplicities agree in the disc, and the
-boundary log-moduli agree almost everywhere. Unlike Garnett's statement there is no ambiguity in
-the constant, since `O_k` is normalized to be positive at `0`.
+/-- **Garnett II.5.5 (uniqueness).** Two canonical factorizations of the same function agree
+(multiplicities in the disc, log-moduli a.e.). The constant is unique too, as `O_k(0) > 0`.
 
-Both are canonical factorizations of the Nevanlinna function `1_𝔻 f`, so both data agree with
-its canonical data. -/
+Both agree with the canonical data of the Nevanlinna function `1_𝔻 f`. -/
 theorem IsCanonicalFactorization.unique {f : ℂ → ℂ} {d d' : CanonicalData}
     (h : IsCanonicalFactorization f d) (h' : IsCanonicalFactorization f d') :
     d.const = d'.const ∧ (∀ w ∈ unitDisc, d.zeros w = d'.zeros w) ∧
